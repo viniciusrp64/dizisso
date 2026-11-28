@@ -3,6 +3,7 @@ import type { Action, View } from "../engine/types";
 import { Carousel } from "./Carousel";
 import { Card } from "./Card";
 import { Icon } from "./Icon";
+import { cardsReady, useCardsReady } from "../hooks/useCardImage";
 import { Pawn } from "./Board";
 
 export function Play({
@@ -25,6 +26,12 @@ export function Play({
   const story = view.players.find((p) => p.id === view.narratorId);
   const me = view.me;
   const isNarrator = me?.id === view.narratorId;
+  const activeId =
+    view.phase === "vote" ? view.table[index]?.cardId : me?.hand[index];
+  const imagesReady = useCardsReady([
+    ...selected,
+    ...(activeId ? [activeId] : []),
+  ]);
   const waiting =
     (view.phase === "clue" && !isNarrator) ||
     (view.phase === "submit" && (isNarrator || !!me?.submitted.length)) ||
@@ -39,7 +46,7 @@ export function Play({
   const pickCards = (i: number, gesture = false) => {
     if (!me || pending || blocked) return;
     const id = me.hand[i];
-    if (!id) return;
+    if (!id || !cardsReady([...selected, id])) return;
     if (view.phase === "clue" && isNarrator) {
       if (!clue.trim()) {
         setNotice("Escreva uma pista antes de enviar sua carta.");
@@ -125,13 +132,13 @@ export function Play({
           <summary>Ver minhas cartas</summary>
           <div>
             {me.hand.map((id) => (
-              <button
-                key={id}
-                onClick={() => zoom(id)}
-                aria-label="Ampliar sua carta"
-              >
-                <Card cardId={id} />
-              </button>
+              <div key={id}>
+                <Card
+                  cardId={id}
+                  onActivate={() => zoom(id)}
+                  label="Ampliar sua carta"
+                />
+              </div>
             ))}
           </div>
         </details>
@@ -174,8 +181,11 @@ export function Play({
             </p>
             <button
               className="button primary"
-              disabled={own || pending || blocked || !current}
-              onClick={() => send({ type: "vote", slot: current.slot })}
+              disabled={own || pending || blocked || !current || !imagesReady}
+              onClick={() => {
+                if (cardsReady([current.cardId]))
+                  send({ type: "vote", slot: current.slot });
+              }}
             >
               {pending
                 ? "Guardando seu voto…"
@@ -210,7 +220,7 @@ export function Play({
         }))}
         onSelect={setIndex}
         onSwipeUp={(i) => pickCards(i, true)}
-        disabled={pending || blocked}
+        disabled={pending || blocked || !imagesReady}
         onZoom={zoom}
       />
       <div className="play-action">
@@ -244,7 +254,9 @@ export function Play({
         <button
           className="button primary"
           onClick={() => pickCards(index)}
-          disabled={pending || blocked || (isNarrator && !clue.trim())}
+          disabled={
+            pending || blocked || !imagesReady || (isNarrator && !clue.trim())
+          }
         >
           {pending
             ? "Enviando sua carta…"

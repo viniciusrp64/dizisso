@@ -586,7 +586,7 @@ export class Room {
       if (this.lastViewAt && Date.now() - this.lastViewAt > 18000)
         this.update({
           connection: "reconnecting",
-          message: "Esperando o aparelho que criou a sala voltar…",
+          message: "Aguardando o organizador reconectar…",
         });
       if (
         !this.current.view &&

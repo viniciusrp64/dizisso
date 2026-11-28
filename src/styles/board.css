@@ -405,3 +405,65 @@
     bottom: -17%;
   }
 }
+
+.table-votes {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  top: -4px;
+  right: -6px;
+  background: #102f39;
+  color: #fff4dc;
+  border: 1px solid #f2cd91;
+  padding: 3px 6px;
+  border-radius: 8px;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 2px 6px #001923aa;
+}
+.table-votes b {
+  font-size: clamp(18px, 3cqw, 26px);
+  line-height: 1;
+}
+.table-votes small {
+  font-size: clamp(8px, 1.3cqw, 12px);
+}
+.table-number,
+.table-owner {
+  pointer-events: none;
+}
+.spotlight-card > span,
+.spotlight-card > b {
+  pointer-events: none;
+}
+@media (max-width: 600px) {
+  .spotlight-card {
+    width: 58%;
+    top: 44%;
+    transform: translate(-50%, -50%);
+  }
+  .spotlight-card > span {
+    bottom: -11%;
+  }
+  .movement-caption {
+    padding: 10px 12px;
+  }
+  .movement-caption p {
+    font-size: clamp(18px, 5vw, 21px);
+    overflow-wrap: anywhere;
+  }
+  .table-votes {
+    top: -7px;
+    right: -2px;
+    padding: 3px 4px;
+    gap: 0;
+    flex-direction: column;
+    align-items: center;
+  }
+  .table-votes b {
+    font-size: 18px;
+  }
+  .table-votes small {
+    font-size: 8px;
+  }
+}

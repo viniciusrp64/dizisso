@@ -4,7 +4,7 @@
 
 `src/engine/types.ts` define estados, ações, projeções, cores e motivos. `src/engine/game.ts` é puro: recebe estado, ator e ação; valida e devolve outro estado. Relógio e aleatoriedade são injetáveis nos testes. O navegador organizador é a única autoridade; mesmo ele usa uma projeção privada para renderizar a interface.
 
-Fluxo: `lobby → clue → submit → vote → reveal → clue/finished`. Início e manutenção da sala são do organizador. Escolha, pista e voto pertencem ao jogador autenticado. Qualquer participante pode avançar quando toda a apresentação terminar. Tela central não envia jogadas, exceto quando é o próprio organizador.
+Fluxo: `lobby → clue → submit → vote → reveal → clue/finished`. Início e manutenção da sala são do organizador. Escolha, pista e voto pertencem ao jogador autenticado. Somente o organizador pode avançar quando toda a apresentação terminar. Tela central não envia jogadas, exceto quando é o próprio organizador.
 
 O estado completo tem baralho, descarte, mãos, autoria, votos e resultado. `project()` devolve só a mão/voto do próprio participante, mesa sem autoria antes da revelação e indicadores de quem já enviou/votou. Nem a tela central recebe mãos alheias ou autoria antecipada.
 
@@ -51,3 +51,9 @@ O cliente compensa a diferença de relógio a partir de cada projeção. Recarga
 | Textos e disposição         | componentes correspondentes e `styles/`                                           |
 
 Faça mudanças de regra no motor e teste as consequências; não reproduza regras na interface ou no relay. Não use o estado completo para renderizar telas de jogadores.
+
+## Imagens e apresentação
+
+`hooks/useCardImage.ts` mantém carregamento/erro por ID e compartilha o estado entre mão, mesa e ampliação. Falhas em imagens definitivas mostram aviso e recarga explícita, nunca outra cena; envio/voto dependem da imagem escolhida estar pronta. A recarga mantém o ID e tenta a mesma imagem com uma URL de recuperação. A ilustração vetorial fica restrita ao catálogo provisório.
+
+Legendas preservam nomes até 100 caracteres na frase completa; acima disso usam a quantidade de jogadores. O destaque pode ser ampliado individualmente durante a revelação, sem pausar a linha do tempo dos demais. Aviso de reconexão é discreto após entrar na sala, com detecção existente de ausência do host por 18 s.

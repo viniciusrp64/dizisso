@@ -133,18 +133,18 @@ export function Carousel({
                 {item.slot}
               </span>
             )}
-            <button
-              className="card-touch"
-              aria-label={`${item.slot ? `Carta ${item.slot}` : `Sua carta ${i + 1}`}${item.own ? ", sua carta" : ""}, ampliar`}
-              onClick={() => {
-                if (!hasDragged.current) onZoom(item.cardId);
-              }}
-            >
-              <Card cardId={item.cardId} />
+            <div className="card-touch">
+              <Card
+                cardId={item.cardId}
+                label={`${item.slot ? `Carta ${item.slot}` : `Sua carta ${i + 1}`}${item.own ? ", sua carta" : ""}, ampliar`}
+                onActivate={() => {
+                  if (!hasDragged.current) onZoom(item.cardId);
+                }}
+              />
               <span className="card-zoom">
                 <Icon name="expand" />
               </span>
-            </button>
+            </div>
             {item.own && <span className="own-card">Sua carta</span>}
             {item.selected && (
               <span className="selected-card">

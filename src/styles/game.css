@@ -542,12 +542,7 @@
   gap: 10px;
   margin-top: 10px;
 }
-.waiting-hand button {
-  width: 65px;
-  border: 0;
-  padding: 0;
-  background: none;
-}
+
 .waiting-hand .playing-card {
   border-width: 2px;
   border-radius: 5px;
@@ -1519,4 +1514,16 @@
     font-size: 12px;
     letter-spacing: 1px;
   }
+}
+
+.connection-note {
+  text-align: center;
+  padding: 5px 12px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.waiting-hand > div > div {
+  width: 65px;
+  flex-shrink: 0;
 }

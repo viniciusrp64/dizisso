@@ -16,7 +16,15 @@ PR #1 mergeada após CI verde (`46142895191`), main `a3d118211d0a0e1b72debcb1b06
 - Destaque da carta verdadeira passa de 4,5 para 7,5 s; cada grupo de movimentos recebe mais 2 s. Apenas o organizador pode avançar, com validação também no motor.
 - Narrador pode navegar/ampliar as cartas numeradas durante a votação sem votar ou receber votos antecipados.
 - Organizador retira outros jogadores pelo menu com confirmação. Rodada não pontuada é cancelada sem pontos e a vez passa para a próxima pessoa; cartas vão para descarte, mãos são repostas (incluindo adaptação 4→3). Durante revelação aguarda animação terminar, mantém pontos já atribuídos e considera vitória dos remanescentes. Com menos de três, encerra sem vencedor e permite voltar ao lobby; organizador não pode retirar a si próprio. Jogador removido recebe tela explicativa e não recupera a mão antiga.
-- 38 testes unitários/typecheck e build passaram. Navegador local: duas rodadas com 3 jogadores, narrador visualizando cartas sem voto, recarga dos dois lados, remoção com encerramento/retorno ao lobby passaram; zero erros JS ou payloads privados em texto aberto. CI completo/publicação pela PR em andamento. QR existente preservado.
+- 38 testes unitários/typecheck e build passaram. Navegador local: duas rodadas com 3 jogadores, narrador visualizando cartas sem voto, recarga dos dois lados, remoção com encerramento/retorno ao lobby passaram; zero erros JS ou payloads privados em texto aberto. CI `46199729669` e Pages `46200224813` verdes; publicado na PR #5, main `1e52269`. QR existente preservado.
+
+## Recuperação de imagens e legibilidade — autorizado em 28/11/2026
+
+- Carta definitiva com erro mantém o ID e mostra “A imagem não carregou.” + “Recarregar imagem”, sem trocar conteúdo. Estado compartilhado por ID, timeout de carregamento e recarga explícita; botões/gestos de envio e voto validam prontidão da imagem selecionada.
+- Legenda com nomes até 100 caracteres na frase completa; acima disso, quantidade de jogadores. Destaque maior no celular, ampliável durante revelação sem pausar outros aparelhos. Tempos/pontuação preservados.
+- Aviso de espera pelo organizador discreto, sem spinner após entrada, sem som/pop-up; some na recuperação. Não há transferência de host nesta etapa.
+- Números de votos maiores e contrastantes na mesa, incluindo zero, sem expor nomes de votantes. Manual e arquitetura atualizados conforme necessário.
+- 41 testes/typecheck e build passaram; navegador local com 3 jogadores/2 rodadas passou, incluindo falha real de rede na imagem, recarga mantendo ID, bloqueio de envio/voto, zoom durante revelação e restauração de ambos os lados. CI inclui ainda espera discreta pelo host e campanha com 10. Publicação por PR após CI verde.
 
 ## Decisões
 
@@ -49,7 +57,7 @@ PR #1 mergeada após CI verde (`46142895191`), main `a3d118211d0a0e1b72debcb1b06
 
 ## Limites e arte externa
 
-- O jogo está funcional com 120 cartas simbólicas de ensaio. As 120 ilustrações finais serão geradas pelo dono em outro canal. Prompt, formato e importação em `ARTE.md`; não confundir o baralho provisório com a arte final.
+- O jogo usa as 120 ilustrações finais fornecidas pelo dono e publicadas na PR #4. Prompt, formato e importação em `ARTE.md`; não confundir o baralho provisório com a arte final.
 - Relays públicos são dependência externa sem SLA; exigem internet. O aparelho organizador precisa manter o jogo aberto e pode retomar após recarga. Detalhes e configuração de broker próprio em `REDE.md`.
 - Não foi realizado teste com celulares físicos em Wi-Fi/4G ou leitura a distância de uma TV. Os testes usam contextos independentes de navegador e WebRTC desativado; isso comprova o caminho WSS sem depender de conexão direta, sem atribuir causa física conclusiva à falha antiga do Pedravale.
 

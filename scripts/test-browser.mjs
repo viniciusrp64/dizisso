@@ -319,6 +319,41 @@ try {
       const storyteller = state.players[state.narratorIndex];
       const narrator = byId.get(storyteller.id);
       await expect(narrator.locator(".hand-screen")).toBeVisible();
+      if (count === 3 && turn === 0 && !live) {
+        const pattern = "**/assets/cards/carta-*.webp*";
+        await narrator.route(pattern, (route) => route.abort());
+        await narrator.reload();
+        await narrator
+          .getByRole("button", { name: /Sua história continua/ })
+          .click();
+        const failed = narrator.locator(
+          ".carousel-item.is-active .playing-card",
+        );
+        await expect(
+          failed.getByText("A imagem não carregou.", { exact: true }),
+        ).toBeVisible();
+        await narrator.getByLabel("Sua pista").fill("Pista com imagem ausente");
+        await expect(
+          narrator.getByRole("button", {
+            name: "Enviar carta e pista",
+            exact: true,
+          }),
+        ).toBeDisabled();
+        await expect(failed.locator(".dream-art")).toHaveCount(0);
+        const idBefore = await failed.getAttribute("data-card-id");
+        await narrator.unroute(pattern);
+        await failed
+          .getByRole("button", { name: "Recarregar imagem", exact: true })
+          .click();
+        await expect(failed.locator("img")).toBeVisible();
+        expect(await failed.getAttribute("data-card-id")).toBe(idBefore);
+        await expect(
+          narrator.getByRole("button", {
+            name: "Enviar carta e pista",
+            exact: true,
+          }),
+        ).toBeEnabled();
+      }
       await narrator.getByLabel("Sua pista").fill(`Era uma vez ${turn + 1}`);
       if (turn === 0) {
         await narrator
@@ -433,6 +468,34 @@ try {
               ).slot
             : correct;
         await expect(p.locator(".vote-screen")).toBeVisible();
+        if (count === 3 && turn === 0 && i === 0 && !live) {
+          const pattern = "**/assets/cards/carta-*.webp*";
+          await p.route(pattern, (route) => route.abort());
+          await p.reload();
+          await p
+            .getByRole("button", { name: /Sua história continua/ })
+            .click();
+          await expect(p.locator(".vote-screen")).toBeVisible();
+          await p
+            .getByRole("button", { name: `Ir à carta ${slot}`, exact: true })
+            .click();
+          const failed = p.locator(".carousel-item.is-active .playing-card");
+          await expect(
+            failed.getByText("A imagem não carregou.", { exact: true }),
+          ).toBeVisible();
+          await expect(
+            p.getByRole("button", {
+              name: `Votar na carta ${slot}`,
+              exact: true,
+            }),
+          ).toBeDisabled();
+          await p.unroute(pattern);
+          await failed
+            .getByRole("button", { name: "Recarregar imagem", exact: true })
+            .click();
+          await expect(failed.locator("img")).toBeVisible();
+        }
+
         await p
           .getByRole("button", { name: `Ir à carta ${slot}`, exact: true })
           .click();
@@ -466,6 +529,23 @@ try {
         await expect(host.locator(".spotlight-card")).toBeVisible({
           timeout: 5000,
         });
+        if (count === 3) {
+          const spotlight = await host.locator(".spotlight-card").boundingBox();
+          const stage = await host.getByTestId("board").boundingBox();
+          expect(spotlight.width).toBeGreaterThan(stage.width * 0.5);
+          await host
+            .getByRole("button", {
+              name: "Ampliar carta do narrador",
+              exact: true,
+            })
+            .click();
+          await expect(
+            host.getByRole("dialog", { name: "Olhe de perto", exact: true }),
+          ).toBeVisible();
+          await host
+            .getByRole("button", { name: "Fechar", exact: true })
+            .click();
+        }
         await screenshot(host, `revelacao-${count}`);
         await noOverflow(host, `revelação ${count}`);
         if (central) await screenshot(central, "central-revelacao-10");
@@ -604,7 +684,18 @@ try {
         .getByRole("button", { name: "Mais uma história?", exact: true })
         .click();
       await expect(host.getByTestId("lobby-player")).toHaveCount(2);
-      expect((await states()).players).toHaveLength(2);
+      const remaining = (await states()).players;
+      expect(remaining).toHaveLength(2);
+      const guest = byId.get(remaining.find((p) => byId.get(p.id) !== host).id);
+      await host.close();
+      await expect(guest.locator(".connection-note")).toHaveText(
+        "Aguardando o organizador reconectar…",
+        { timeout: 35000 },
+      );
+      const note = await guest.locator(".connection-note").boundingBox();
+      expect(note.height).toBeLessThanOrEqual(40);
+      await expect(guest.locator("dialog[open]")).toHaveCount(0);
+      await screenshot(guest, "espera-host-discreta");
     }
     results.scenarios.push({
       players: count,

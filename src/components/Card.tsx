@@ -1,5 +1,10 @@
-import { useId, useState } from "react";
-import { asset, cardById } from "../cards";
+import { useId } from "react";
+import { cardById, provisionalDeck } from "../cards";
+import {
+  useCardImage,
+  failCardImage,
+  loadCardImage,
+} from "../hooks/useCardImage";
 
 // Baralho de ensaio em SVG nativo. Troca automática por WebP quando as artes externas forem importadas.
 // Motivos se cruzam para permitir pistas ambíguas; nenhum texto revela a associação.
@@ -213,12 +218,16 @@ export function Card({
   cardId,
   className = "",
   back = false,
+  onActivate,
+  label = "Ampliar carta",
 }: {
   cardId?: number;
   className?: string;
   back?: boolean;
+  onActivate?: () => void;
+  label?: string;
 }) {
-  const [failed, setFailed] = useState(false);
+  const image = useCardImage(back ? undefined : cardId);
   const card = cardId ? cardById(cardId) : undefined;
   if (back || !cardId)
     return (
@@ -234,15 +243,43 @@ export function Card({
     );
   return (
     <div className={`playing-card ${className}`} data-card-id={cardId}>
-      {card?.file && !failed ? (
+      {card?.file && image.status === "ready" ? (
         <img
-          src={asset(`assets/cards/${card.file}`)}
+          src={image.src}
           alt="Carta ilustrada"
           draggable="false"
-          onError={() => setFailed(true)}
+          onError={() => failCardImage(cardId, image.src)}
         />
-      ) : (
+      ) : !card?.file && provisionalDeck ? (
         <DreamArt cardId={cardId} />
+      ) : (
+        <div className="card-image-status" role="status">
+          <span>
+            {image.status === "error"
+              ? "A imagem não carregou."
+              : "Carregando imagem…"}
+          </span>
+          {image.status === "error" && (
+            <button
+              type="button"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                loadCardImage(cardId, true);
+              }}
+            >
+              Recarregar imagem
+            </button>
+          )}
+        </div>
+      )}
+      {onActivate && image.status === "ready" && (
+        <button
+          type="button"
+          className="card-open"
+          aria-label={label}
+          onClick={onActivate}
+        />
       )}
     </div>
   );

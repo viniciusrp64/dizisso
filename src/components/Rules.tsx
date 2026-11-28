@@ -416,6 +416,12 @@ export function Rules({ onClose }: { onClose?: () => void }) {
             três, a partida termina sem vencedor. O organizador precisa manter o
             aparelho na sala.
           </dd>
+          <dt>E se uma imagem não carregar?</dt>
+          <dd>
+            Toque em <strong>Recarregar imagem</strong> na própria carta. Você
+            poderá enviar ou votar quando a imagem escolhida estiver pronta; a
+            recarga mantém a mesma carta.
+          </dd>
           <dt>E se alguém perder a conexão?</dt>
           <dd>
             Deixe o aparelho que criou a sala com o jogo aberto e a tela

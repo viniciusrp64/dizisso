@@ -53,7 +53,12 @@ export function movementText(move: Movement, view: View): string {
       view.result?.outcome === "all"
         ? "porque todos acertaram"
         : "porque ninguém acertou";
-  return `${joinNames(names)} ${names.length > 1 ? "andam" : "anda"} ${move.points === 1 ? "uma casa" : `${["zero", "uma", "duas", "três", "quatro", "cinco", "seis", "sete", "oito", "nove"][move.points] ?? move.points} casas`} ${reason}.`;
+  const sentence = (subject: string) =>
+    `${subject} ${names.length > 1 ? "andam" : "anda"} ${move.points === 1 ? "uma casa" : `${["zero", "uma", "duas", "três", "quatro", "cinco", "seis", "sete", "oito", "nove"][move.points] ?? move.points} casas`} ${reason}.`;
+  const full = sentence(joinNames(names));
+  return Array.from(full).length > 100
+    ? sentence(`${names.length} jogadores`)
+    : full;
 }
 export function currentMovement(view: View, now: number) {
   return view.result?.movements.find(
@@ -131,7 +136,7 @@ export function Board({
           const correct = result?.correctSlot === card.slot;
           const owner = view.players.find((p) => p.id === card.ownerId);
           return (
-            <button
+            <div
               className={`table-card ${presentation && correct ? "correct-card" : ""}`}
               style={
                 {
@@ -141,10 +146,12 @@ export function Board({
                 } as CSSProperties
               }
               key={card.slot}
-              onClick={() => onCard?.(card.cardId)}
-              aria-label={`Carta ${card.slot}${presentation && correct ? ", carta do narrador" : ""}`}
             >
-              <Card cardId={card.cardId} />
+              <Card
+                cardId={card.cardId}
+                onActivate={onCard ? () => onCard(card.cardId) : undefined}
+                label={`Carta ${card.slot}${presentation && correct ? ", carta do narrador" : ""}`}
+              />
               <span className="table-number">{card.slot}</span>
               {presentation && owner && (
                 <span
@@ -154,12 +161,16 @@ export function Board({
                   {owner.name}
                 </span>
               )}
-              {presentation && !!card.votes?.length && (
-                <span className="table-votes">
-                  {card.votes.length} voto{card.votes.length > 1 ? "s" : ""}
+              {presentation && card.votes && (
+                <span
+                  className="table-votes"
+                  aria-label={`${card.votes.length} votos nesta carta`}
+                >
+                  <b>{card.votes.length}</b>
+                  <small>voto{card.votes.length !== 1 ? "s" : ""}</small>
                 </span>
               )}
-            </button>
+            </div>
           );
         })}
         {view.players.map((player, i) => {
@@ -209,7 +220,13 @@ export function Board({
         })}
         {spotlight && (
           <div className="spotlight-card" key={result.correctCardId}>
-            <Card cardId={result.correctCardId} />
+            <Card
+              cardId={result.correctCardId}
+              onActivate={
+                onCard ? () => onCard(result.correctCardId) : undefined
+              }
+              label="Ampliar carta do narrador"
+            />
             <span>
               <Icon name="sparkle" />A carta do narrador
             </span>

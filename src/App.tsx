@@ -370,8 +370,11 @@ export default function App() {
         </div>
       </header>
       {state.connection !== "connected" && (
-        <div className="connection-banner" role="status">
-          <span className="spinner" />
+        <div
+          className={view ? "connection-note" : "connection-banner"}
+          role="status"
+        >
+          {!view && <span className="spinner" />}
           {state.message ||
             (state.connection === "connecting"
               ? "Conectando a sala…"
@@ -430,12 +433,7 @@ export default function App() {
                     : "Cada ideia leva mais longe."}
                 </h1>
               </div>
-              <Board
-                view={view}
-                now={now}
-                presentation
-                onCard={presentationDone ? setZoom : undefined}
-              />
+              <Board view={view} now={now} presentation onCard={setZoom} />
               <ScoreStrip view={view} now={now} presentation />
               {presentationDone && (
                 <div className="reveal-finish">
@@ -736,14 +734,10 @@ export default function App() {
             view={view}
             now={now}
             presentation={presentation}
-            onCard={
-              presentationDone || !presentation
-                ? (id) => {
-                    setBoardOpen(false);
-                    setZoom(id);
-                  }
-                : undefined
-            }
+            onCard={(id) => {
+              setBoardOpen(false);
+              setZoom(id);
+            }}
           />
           <ScoreStrip view={view} now={now} presentation={presentation} />
           {view.result && (
