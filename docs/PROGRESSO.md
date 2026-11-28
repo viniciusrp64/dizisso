@@ -11,6 +11,13 @@ PR #1 mergeada após CI verde (`46142895191`), main `a3d118211d0a0e1b72debcb1b06
 - Dono enviou ZIP com 120 WebP e manifesto; manifesto avulso idêntico ao do ZIP. Arquivo original preservado fora do Git em `/home/rp/uploads/entrelinhas/cartas.zip/baralho-completo-120-cartas.zip`.
 - Importação pelo script oficial, IDs 1–120 e descrições preservados; catálogo definitivo, sem geração de imagens em partidas. 30 testes/typecheck, verificação de assets e build locais passaram. Publicação pela PR desta alteração.
 
+## Feedback de ritmo e participantes — implementação autorizada
+
+- Destaque da carta verdadeira passa de 4,5 para 7,5 s; cada grupo de movimentos recebe mais 2 s. Apenas o organizador pode avançar, com validação também no motor.
+- Narrador pode navegar/ampliar as cartas numeradas durante a votação sem votar ou receber votos antecipados.
+- Organizador retira outros jogadores pelo menu com confirmação. Rodada não pontuada é cancelada sem pontos e a vez passa para a próxima pessoa; cartas vão para descarte, mãos são repostas (incluindo adaptação 4→3). Durante revelação aguarda animação terminar, mantém pontos já atribuídos e considera vitória dos remanescentes. Com menos de três, encerra sem vencedor e permite voltar ao lobby; organizador não pode retirar a si próprio. Jogador removido recebe tela explicativa e não recupera a mão antiga.
+- 38 testes unitários/typecheck e build passaram. Navegador local: duas rodadas com 3 jogadores, narrador visualizando cartas sem voto, recarga dos dois lados, remoção com encerramento/retorno ao lobby passaram; zero erros JS ou payloads privados em texto aberto. CI completo/publicação pela PR em andamento. QR existente preservado.
+
 ## Decisões
 
 ### Manual completo — pedido de 28/11/2026
@@ -48,7 +55,7 @@ PR #1 mergeada após CI verde (`46142895191`), main `a3d118211d0a0e1b72debcb1b06
 
 ## Próximo passo
 
-As 120 artes finais foram recebidas e importadas. Concluir validação e publicação pela PR desta alteração. Não gerar imagens durante partidas, não retomar Pedravale nem outro projeto automaticamente.
+As 120 artes finais foram recebidas e importadas. Publicação das cartas concluída na PR #4, main `0dda3dd`, CI `46154611992` e Pages `46154999444` verdes. As 120 imagens foram decodificadas no navegador público, sem erros JS. Não gerar imagens durante partidas, não retomar Pedravale nem outro projeto automaticamente.
 
 ## Automação
 

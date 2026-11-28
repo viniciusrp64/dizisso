@@ -28,7 +28,7 @@ export function Play({
   const waiting =
     (view.phase === "clue" && !isNarrator) ||
     (view.phase === "submit" && (isNarrator || !!me?.submitted.length)) ||
-    (view.phase === "vote" && (isNarrator || me?.vote !== null));
+    (view.phase === "vote" && !isNarrator && me?.vote !== null);
   useEffect(() => {
     setIndex(0);
     setSelected([]);
@@ -145,7 +145,11 @@ export function Play({
         <span className="eyebrow">
           RODADA {String(view.round).padStart(2, "0")} · HORA DE DESCOBRIR
         </span>
-        <h1>Qual era a carta de {story?.name}?</h1>
+        <h1>
+          {isNarrator
+            ? "Será que entenderam sua pista?"
+            : `Qual era a carta de ${story?.name}?`}
+        </h1>
         <p className="clue-quote">“{view.clue}”</p>
         <Carousel
           items={view.table.map((c) => ({
@@ -156,25 +160,32 @@ export function Play({
           onZoom={zoom}
           label="Cartas da rodada"
         />
-        <div className="play-action">
-          <p className="gesture-hint">
-            {own
-              ? "Essa é sua carta. Escolha outra para votar."
-              : "Deslize para comparar. Toque na imagem para ampliar."}
+        {isNarrator ? (
+          <p className="muted">
+            Veja as cartas enquanto a turma vota. Você não vota; os votos
+            continuam secretos.
           </p>
-          <button
-            className="button primary"
-            disabled={own || pending || blocked || !current}
-            onClick={() => send({ type: "vote", slot: current.slot })}
-          >
-            {pending
-              ? "Guardando seu voto…"
-              : `Votar na carta ${current?.slot ?? ""}`}
-          </button>
-          <span className="action-caption">
-            Seu voto fica secreto até todo mundo votar.
-          </span>
-        </div>
+        ) : (
+          <div className="play-action">
+            <p className="gesture-hint">
+              {own
+                ? "Essa é sua carta. Escolha outra para votar."
+                : "Deslize para comparar. Toque na imagem para ampliar."}
+            </p>
+            <button
+              className="button primary"
+              disabled={own || pending || blocked || !current}
+              onClick={() => send({ type: "vote", slot: current.slot })}
+            >
+              {pending
+                ? "Guardando seu voto…"
+                : `Votar na carta ${current?.slot ?? ""}`}
+            </button>
+            <span className="action-caption">
+              Seu voto fica secreto até todo mundo votar.
+            </span>
+          </div>
+        )}
       </section>
     );
   }

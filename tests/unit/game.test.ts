@@ -225,7 +225,7 @@ describe("Pontuação e apresentação", () => {
     const state = voteScenario(2);
     const result = state.result!;
     expect(result.startsAt).toBe(3000);
-    expect(result.spotlightUntil - result.startsAt).toBe(4500);
+    expect(result.spotlightUntil - result.startsAt).toBe(7500);
     const guesses = result.movements.find((m) => m.reason === "guess")!;
     expect(guesses.playerIds).toHaveLength(2);
     for (let i = 1; i < result.movements.length; i++)
@@ -266,7 +266,7 @@ describe("Pontuação e apresentação", () => {
       state = act(state, actor(p.id), { type: "vote", slot: correct }, 10000);
     expect(state.phase).toBe("reveal");
     expect(state.result?.winners).toEqual(["p1", "p2", "p3", "p4"]);
-    state = act(state, actor("p1"), { type: "next" }, state.result!.endsAt + 1);
+    state = act(state, owner, { type: "next" }, state.result!.endsAt + 1);
     expect(state.phase).toBe("finished");
     state = act(state, owner, { type: "rematch" }, Date.now());
     expect(state.phase).toBe("lobby");
@@ -361,5 +361,93 @@ describe("Reciclagem e desconexões", () => {
     expect(state.round).toBe(2);
     expect(state.players.every((p) => p.score === 0)).toBe(true);
     conserved(state);
+  });
+});
+
+describe("Ritmo e saída de participantes", () => {
+  it("só o organizador avança, mesmo após os movimentos", () => {
+    const state = voteScenario(2);
+    expect(() =>
+      act(state, actor("p1"), { type: "next" }, state.result!.endsAt + 1),
+    ).toThrow(RuleError);
+    expect(
+      act(state, owner, { type: "next" }, state.result!.endsAt + 1).phase,
+    ).toBe("clue");
+    expect(
+      state.result!.movements.every(
+        (m) => m.duration === 2950 + m.points * 460,
+      ),
+    ).toBe(true);
+  });
+  it.each(["clue", "submit", "vote"])(
+    "retira jogador em %s, preserva cartas e adapta 4 para 3",
+    (phase) => {
+      let state = phase === "vote" ? readyToVote(4) : game(4);
+      if (phase === "submit")
+        state = act(state, actor("p0"), {
+          type: "clue",
+          cardId: state.players[0].hand[0],
+          clue: "Teste",
+        });
+      state = act(state, owner, { type: "remove", playerId: "p2" });
+      expect(state.players).toHaveLength(3);
+      expect(state.phase).toBe("clue");
+      expect(state.players.every((p) => p.hand.length === 7)).toBe(true);
+      expect(state.players[state.narratorIndex].id).toBe("p1");
+      expect(state.table).toEqual([]);
+      expect(state.votes).toEqual({});
+      expect(state.players.every((p) => p.score === 0)).toBe(true);
+      expect(project(state, actor("p2")).me).toBeNull();
+      conserved(state);
+    },
+  );
+  it("retira narrador e continua na ordem correta", () => {
+    let state = readyToVote(5);
+    state.narratorIndex = 2;
+    state = act(state, owner, { type: "remove", playerId: "p2" });
+    expect(state.players[state.narratorIndex].id).toBe("p3");
+    conserved(state);
+  });
+  it("não permite convidado retirar nem host retirar a si próprio", () => {
+    expect(() =>
+      act(game(), actor("p1"), { type: "remove", playerId: "p2" }),
+    ).toThrow(RuleError);
+    expect(() =>
+      act(game(), owner, { type: "remove", playerId: "p0" }),
+    ).toThrow(RuleError);
+  });
+  it("encerra sem vencedor com duas pessoas e permite voltar à sala", () => {
+    let state = act(readyToVote(3), owner, { type: "remove", playerId: "p2" });
+    expect(state.phase).toBe("finished");
+    expect(state.endedEarly).toBe(true);
+    expect(state.result).toBeNull();
+    conserved(state);
+    state = act(state, owner, { type: "rematch" });
+    expect(state.phase).toBe("lobby");
+    expect(state.endedEarly).toBeUndefined();
+    expect(() => act(state, owner, { type: "start" })).toThrow(RuleError);
+    conserved(state);
+  });
+  it("espera animação e mantém pontos ao retirar depois da revelação", () => {
+    const state = voteScenario(2);
+    expect(() =>
+      act(
+        state,
+        owner,
+        { type: "remove", playerId: "p2" },
+        state.result!.endsAt - 1,
+      ),
+    ).toThrow(RuleError);
+    const next = act(
+      state,
+      owner,
+      { type: "remove", playerId: "p2" },
+      state.result!.endsAt + 1,
+    );
+    next.players.forEach((p) =>
+      expect(p.score).toBe(state.players.find((x) => x.id === p.id)!.score),
+    );
+    expect(next.phase).toBe("clue");
+    conserved(next);
   });
 });

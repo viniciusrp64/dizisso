@@ -182,7 +182,7 @@ function resolve(state: GameState, now: number) {
     groups.set(key, [...(groups.get(key) ?? []), a]);
   }
   const startsAt = now + 1000;
-  const spotlightUntil = startsAt + 4500;
+  const spotlightUntil = startsAt + 7500;
   let clock = spotlightUntil + 400;
   const running = { ...before };
   const movements: Movement[] = [];
@@ -191,7 +191,7 @@ function resolve(state: GameState, now: number) {
     const playerIds = group.map((a) => a.playerId);
     const from = Object.fromEntries(playerIds.map((id) => [id, running[id]]));
     for (const id of playerIds) running[id] += points;
-    const duration = 950 + points * 460;
+    const duration = 2950 + points * 460;
     movements.push({
       playerIds,
       points,
@@ -313,7 +313,11 @@ export function act(
     }
     case "next":
       requireRule(
-        (me || actor.isOwner) &&
+        actor.isOwner,
+        "Só quem criou a sala pode avançar a história.",
+      );
+      requireRule(
+        actor.isOwner &&
           next.phase === "reveal" &&
           next.result &&
           now >= next.result.endsAt,
@@ -327,17 +331,51 @@ export function act(
       next.narratorIndex = (next.narratorIndex + 1) % next.players.length;
       beginRound(next, random);
       break;
-    case "remove":
+    case "remove": {
       requireRule(
-        actor.isOwner && next.phase === "lobby",
-        "Só é possível retirar alguém antes da partida.",
+        actor.isOwner,
+        "Só quem criou a sala pode retirar jogadores.",
       );
       requireRule(
-        next.players.some((p) => p.id === action.playerId),
-        "Jogador não encontrado.",
+        action.playerId !== actor.playerId,
+        "O organizador precisa permanecer na sala.",
       );
-      next.players = next.players.filter((p) => p.id !== action.playerId);
+      requireRule(next.phase !== "finished", "A partida já terminou.");
+      requireRule(
+        next.phase !== "reveal" || (next.result && now >= next.result.endsAt),
+        "Espere os movimentos terminarem para retirar alguém.",
+      );
+      const leaving = next.players.find((p) => p.id === action.playerId);
+      requireRule(leaving, "Jogador não encontrado.");
+      const nextNarrator = next.players
+        .slice(next.narratorIndex + 1)
+        .concat(next.players.slice(0, next.narratorIndex + 1))
+        .find((p) => p.id !== leaving.id)!;
+      const wasLobby = next.phase === "lobby";
+      next.discard.push(...leaving.hand);
+      next.players = next.players.filter((p) => p.id !== leaving.id);
+      if (wasLobby) break;
+      // A mesa já pode ter sido vista/votada. Recomeçar evita votos inválidos
+      // e permite adaptar 4→3 sem mudar regras no meio de uma rodada.
+      const scored = next.phase === "reveal";
+      next.discard.push(...Object.values(next.submissions).flat());
+      next.submissions = {};
+      next.table = [];
+      next.votes = {};
+      next.result = null;
+      next.clue = "";
+      next.narratorIndex = next.players.findIndex(
+        (p) => p.id === nextNarrator.id,
+      );
+      next.notice = `${leaving.name} saiu. ${scored ? "Os pontos revelados foram mantidos." : "A rodada foi encerrada sem pontos."}`;
+      if (next.players.length < 3) {
+        next.phase = "finished";
+        next.endedEarly = true;
+      } else if (scored && next.players.some((p) => p.score >= next.target)) {
+        next.phase = "finished";
+      } else beginRound(next, random);
       break;
+    }
     case "assist": {
       requireRule(
         actor.isOwner,
@@ -434,6 +472,8 @@ export function project(
     code: state.code,
     revision: state.revision,
     phase: state.phase,
+    endedEarly: state.endedEarly,
+    notice: state.notice,
     players: state.players.map(({ hand, ...p }) => ({
       ...p,
       cardCount: hand.length,

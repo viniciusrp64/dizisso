@@ -77,19 +77,29 @@ function Podium({
         <Icon name="crown" />
       </div>
       <h1>
-        {winners.length > 2
-          ? `${winners.length} imaginações,`
-          : winners.map((p) => p.name).join(" e ")}
-        <br />
-        <em>
-          {winners.length > 2
-            ? "uma vitória compartilhada."
-            : winners.length > 1
-              ? "imaginaram mais longe."
-              : "imaginou mais longe."}
-        </em>
+        {view.endedEarly ? (
+          "Partida encerrada"
+        ) : (
+          <>
+            {winners.length > 2
+              ? `${winners.length} imaginações,`
+              : winners.map((p) => p.name).join(" e ")}
+            <br />
+            <em>
+              {winners.length > 2
+                ? "uma vitória compartilhada."
+                : winners.length > 1
+                  ? "imaginaram mais longe."
+                  : "imaginou mais longe."}
+            </em>
+          </>
+        )}
       </h1>
-      <p>A melhor parte foi descobrir como vocês pensam.</p>
+      <p>
+        {view.endedEarly
+          ? "Restaram menos de três jogadores. O placar foi preservado, sem declarar vencedor."
+          : "A melhor parte foi descobrir como vocês pensam."}
+      </p>
       <div className="final-ranking">
         {sorted.map((p, i) => (
           <div key={p.id}>
@@ -382,7 +392,23 @@ export default function App() {
       )}
       {view ? (
         <>
-          {view.phase === "lobby" ? (
+          {view.notice && (
+            <p className="connection-banner" role="status">
+              {view.notice}
+            </p>
+          )}
+          {!view.me && room.session.role === "player" ? (
+            <section className="connecting-screen">
+              <h1>Você saiu da partida.</h1>
+              <p>
+                O organizador retirou seu lugar. Você pode acompanhar como tela
+                central.
+              </p>
+              <button className="button secondary" onClick={exit}>
+                Voltar ao início
+              </button>
+            </section>
+          ) : view.phase === "lobby" ? (
             <Lobby
               view={view}
               send={send}
@@ -417,7 +443,7 @@ export default function App() {
                     <button
                       className="button primary"
                       disabled={
-                        (!view.me && !view.isOwner) ||
+                        !view.isOwner ||
                         state.pending ||
                         state.connection !== "connected"
                       }
@@ -430,7 +456,7 @@ export default function App() {
                     <button
                       className="button primary"
                       disabled={
-                        (!view.me && !view.isOwner) ||
+                        !view.isOwner ||
                         state.pending ||
                         state.connection !== "connected"
                       }
@@ -438,6 +464,11 @@ export default function App() {
                     >
                       Próxima história
                     </button>
+                  )}
+                  {!view.isOwner && (
+                    <p className="muted">
+                      Quem criou a sala avança para a próxima história.
+                    </p>
                   )}
                   <button
                     className="text-button"
@@ -598,6 +629,30 @@ export default function App() {
               </span>
             </button>
             {view?.isOwner &&
+              !["lobby", "finished"].includes(view.phase) &&
+              view.players
+                .filter((p) => p.id !== view.me?.id)
+                .map((p) => (
+                  <button
+                    key={`remove-${p.id}`}
+                    disabled={view.phase === "reveal" && !presentationDone}
+                    onClick={() => {
+                      setConfirmAction({ type: "remove", playerId: p.id });
+                      setMenu(false);
+                    }}
+                  >
+                    <Icon name="users" />
+                    <span>
+                      <b>Retirar {p.name}</b>
+                      <small>
+                        {view.phase === "reveal" && !presentationDone
+                          ? "Aguarde o fim dos movimentos."
+                          : "Retirar da partida e reorganizar a próxima rodada."}
+                      </small>
+                    </span>
+                  </button>
+                ))}
+            {view?.isOwner &&
               !["lobby", "reveal", "finished"].includes(view.phase) && (
                 <>
                   {view.players
@@ -751,16 +806,22 @@ export default function App() {
       {confirmAction && (
         <Modal
           title={
-            confirmAction.type === "assist"
-              ? "Fazer uma escolha aleatória?"
-              : "Pular esta rodada?"
+            confirmAction.type === "remove"
+              ? `Retirar ${view?.players.find((p) => p.id === confirmAction.playerId)?.name}?`
+              : confirmAction.type === "assist"
+                ? "Fazer uma escolha aleatória?"
+                : "Pular esta rodada?"
           }
           onClose={() => setConfirmAction(null)}
         >
           <p>
-            {confirmAction.type === "assist"
-              ? "O jogo vai escolher uma carta ou voto ao acaso para a pessoa desconectada. Ela poderá retomar depois."
-              : "As cartas já enviadas vão para o descarte, ninguém pontua e a vez passa para a próxima pessoa."}
+            {confirmAction.type === "remove"
+              ? view && view.players.length <= 3
+                ? "Restarão menos de três jogadores e a partida será encerrada, sem declarar vencedor."
+                : "A pessoa sai do tabuleiro. Uma rodada ainda não pontuada será cancelada sem pontos; pontos já revelados serão mantidos. A vez passa para a próxima pessoa e o jogo continua."
+              : confirmAction.type === "assist"
+                ? "O jogo vai escolher uma carta ou voto ao acaso para a pessoa desconectada. Ela poderá retomar depois."
+                : "As cartas já enviadas vão para o descarte, ninguém pontua e a vez passa para a próxima pessoa."}
           </p>
           <div className="modal-actions">
             <button

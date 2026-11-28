@@ -388,6 +388,14 @@ try {
         "data-phase",
         "vote",
       );
+      await expect(narrator.locator(".vote-screen")).toBeVisible();
+      await expect(
+        narrator.getByRole("button", { name: /^Votar na carta/ }),
+      ).toHaveCount(0);
+      await narrator
+        .getByRole("button", { name: "Próxima carta", exact: true })
+        .click();
+      await expect(narrator.locator(".table-owner")).toHaveCount(0);
       state = await states();
       const correct = state.table.find(
         (c) => c.ownerId === storyteller.id,
@@ -468,7 +476,17 @@ try {
           : "Próxima história",
         exact: true,
       });
-      await expect(next).toBeVisible({ timeout: 40000 });
+      await expect(next).toBeVisible({ timeout: 90000 });
+      for (const guest of [...byId.values()].filter((p) => p !== host)) {
+        await expect(
+          guest.getByRole("button", {
+            name: state.result.winners.length
+              ? "Ver quem imaginou mais longe"
+              : "Próxima história",
+            exact: true,
+          }),
+        ).toBeDisabled();
+      }
       for (const p of state.players) {
         expect(
           await host
@@ -559,6 +577,34 @@ try {
         .click();
       await expect(host.getByTestId("lobby-player")).toHaveCount(10);
       expect((await states()).players.every((p) => p.score === 0)).toBe(true);
+    }
+    if (count === 3 && !live) {
+      const current = await states();
+      const leaving = current.players.find((p) => byId.get(p.id) !== host);
+      const removedPage = byId.get(leaving.id);
+      await host
+        .getByRole("button", { name: "Opções da partida", exact: true })
+        .click();
+      await host
+        .getByRole("button", { name: new RegExp(`Retirar ${leaving.name}`) })
+        .click();
+      await host
+        .getByRole("button", { name: "Confirmar", exact: true })
+        .click();
+      await expect(
+        host.getByRole("heading", { name: "Partida encerrada", exact: true }),
+      ).toBeVisible();
+      await expect(
+        removedPage.getByRole("heading", {
+          name: "Você saiu da partida.",
+          exact: true,
+        }),
+      ).toBeVisible();
+      await host
+        .getByRole("button", { name: "Mais uma história?", exact: true })
+        .click();
+      await expect(host.getByTestId("lobby-player")).toHaveCount(2);
+      expect((await states()).players).toHaveLength(2);
     }
     results.scenarios.push({
       players: count,

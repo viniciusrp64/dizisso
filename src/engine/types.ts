@@ -34,6 +34,8 @@ export type RoundResult = {
   winners: string[];
 };
 export type GameState = {
+  endedEarly?: boolean;
+  notice?: string;
   version: 1;
   code: string;
   revision: number;
@@ -68,6 +70,8 @@ export type PublicPlayer = Omit<Player, "hand"> & {
   voted: boolean;
 };
 export type View = {
+  endedEarly?: boolean;
+  notice?: string;
   version: 1;
   code: string;
   revision: number;

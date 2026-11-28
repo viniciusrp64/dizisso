@@ -198,7 +198,7 @@ export function Rules({ onClose }: { onClose?: () => void }) {
           <li>
             <h4>Uma nova pessoa conta a próxima história</h4>
             <p>
-              Ao terminar a animação, qualquer jogador pode tocar em{" "}
+              Ao terminar a animação, quem criou a sala pode tocar em{" "}
               <strong>Próxima história</strong>. As cartas usadas vão para o
               descarte. Vocês mantêm as cartas não utilizadas e compram apenas o
               necessário para voltar a seis cartas na mão, ou sete com três
@@ -400,6 +400,21 @@ export function Rules({ onClose }: { onClose?: () => void }) {
             Não há contagem regressiva para escolher ou votar. Pense com calma e
             mantenha sua mão em segredo. A sala aguarda os envios e os votos
             necessários antes de avançar.
+          </dd>
+          <dt>O narrador pode ver as cartas durante a votação?</dt>
+          <dd>
+            Sim. Pode navegar e ampliar todas as cartas, mas não vota nem vê os
+            votos antes da revelação.
+          </dd>
+          <dt>E se alguém precisar sair?</dt>
+          <dd>
+            Quem criou a sala pode retirar a pessoa pelo menu. A rodada ainda
+            não pontuada é cancelada sem pontos e a vez passa para a próxima
+            pessoa. Pontos já revelados são mantidos; espere a animação terminar
+            para retirar alguém. Com três pessoas, a próxima rodada usa sete
+            cartas em mão e dois envios dos não narradores. Se restarem menos de
+            três, a partida termina sem vencedor. O organizador precisa manter o
+            aparelho na sala.
           </dd>
           <dt>E se alguém perder a conexão?</dt>
           <dd>
