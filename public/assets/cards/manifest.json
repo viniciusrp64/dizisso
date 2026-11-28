@@ -1,366 +1,606 @@
 {
   "version": 1,
-  "provisional": true,
+  "provisional": false,
   "cards": [
     {
-      "id": 1
+      "id": 1,
+      "file": "carta-001.webp",
+      "description": "Raposa segurando uma fotografia."
     },
     {
-      "id": 2
+      "id": 2,
+      "file": "carta-002.webp",
+      "description": "Homem de vermelho sentado diante de uma janela com a lua."
     },
     {
-      "id": 3
+      "id": 3,
+      "file": "carta-003.webp",
+      "description": "Menino de jaqueta amarela diante de uma semente gigante e um relógio."
     },
     {
-      "id": 4
+      "id": 4,
+      "file": "carta-004.webp",
+      "description": "Árvore frondosa projetando uma sombra perto de um broto."
     },
     {
-      "id": 5
+      "id": 5,
+      "file": "carta-005.webp",
+      "description": "Cadeira vazia projetando a sombra de uma pessoa sentada."
     },
     {
-      "id": 6
+      "id": 6,
+      "file": "carta-006.webp",
+      "description": "Caracol carregando pequenas construções em sua concha."
     },
     {
-      "id": 7
+      "id": 7,
+      "file": "carta-007.webp",
+      "description": "Boneco de madeira costurando uma nuvem."
     },
     {
-      "id": 8
+      "id": 8,
+      "file": "carta-008.webp",
+      "description": "Botas abandonadas na neve diante de pegadas."
     },
     {
-      "id": 9
+      "id": 9,
+      "file": "carta-009.webp",
+      "description": "Peixe dentro de uma gota de água suspensa."
     },
     {
-      "id": 10
+      "id": 10,
+      "file": "carta-010.webp",
+      "description": "Escada de gelo sobre um mar ao pôr do sol."
     },
     {
-      "id": 11
+      "id": 11,
+      "file": "carta-011.webp",
+      "description": "Personagem navegando sobre ondas em um barco de papel."
     },
     {
-      "id": 12
+      "id": 12,
+      "file": "carta-012.webp",
+      "description": "Estrada que se transforma em fita desenrolada de um carretel."
     },
     {
-      "id": 13
+      "id": 13,
+      "file": "carta-013.webp",
+      "description": "Elefante atravessando um abismo sobre uma corda."
     },
     {
-      "id": 14
+      "id": 14,
+      "file": "carta-014.webp",
+      "description": "Mala aberta da qual escorre um rio."
     },
     {
-      "id": 15
+      "id": 15,
+      "file": "carta-015.webp",
+      "description": "Ciclista pedalando uma bicicleta coberta de flores."
     },
     {
-      "id": 16
+      "id": 16,
+      "file": "carta-016.webp",
+      "description": "Porta isolada no deserto diante de um curso de água."
     },
     {
-      "id": 17
+      "id": 17,
+      "file": "carta-017.webp",
+      "description": "Robô segurando uma bússola perto de uma borboleta."
     },
     {
-      "id": 18
+      "id": 18,
+      "file": "carta-018.webp",
+      "description": "Trem atravessando uma ponte de lápis coloridos."
     },
     {
-      "id": 19
+      "id": 19,
+      "file": "carta-019.webp",
+      "description": "Laço gigante ligando duas ilhas rochosas."
     },
     {
-      "id": 20
+      "id": 20,
+      "file": "carta-020.webp",
+      "description": "Casa suspensa por um guarda-chuva amarelo sobre montanhas."
     },
     {
-      "id": 21
+      "id": 21,
+      "file": "carta-021.webp",
+      "description": "Ovelha adormecida sobre uma lua crescente."
     },
     {
-      "id": 22
+      "id": 22,
+      "file": "carta-022.webp",
+      "description": "Cama flutuando sobre águas escuras sob a lua."
     },
     {
-      "id": 23
+      "id": 23,
+      "file": "carta-023.webp",
+      "description": "Criança abrindo um zíper entre o céu noturno e o diurno."
     },
     {
-      "id": 24
+      "id": 24,
+      "file": "carta-024.webp",
+      "description": "Luminária contendo peixes luminosos."
     },
     {
-      "id": 25
+      "id": 25,
+      "file": "carta-025.webp",
+      "description": "Bailarina cuja sombra tem asas de borboleta."
     },
     {
-      "id": 26
+      "id": 26,
+      "file": "carta-026.webp",
+      "description": "Montanha noturna com aparência de rosto adormecido."
     },
     {
-      "id": 27
+      "id": 27,
+      "file": "carta-027.webp",
+      "description": "Coelho e boneco de neve diante de uma pequena nuvem."
     },
     {
-      "id": 28
+      "id": 28,
+      "file": "carta-028.webp",
+      "description": "Figura de gelo tocando piano enquanto peixes luminosos flutuam."
     },
     {
-      "id": 29
+      "id": 29,
+      "file": "carta-029.webp",
+      "description": "Escada apoiada em um travesseiro gigante num campo de lavanda."
     },
     {
-      "id": 30
+      "id": 30,
+      "file": "carta-030.webp",
+      "description": "Urso de pelúcia diante de uma criatura escondida sob a cama."
     },
     {
-      "id": 31
+      "id": 31,
+      "file": "carta-031.webp",
+      "description": "Tartaruga com vulcão na carapaça e borboletas acima."
     },
     {
-      "id": 32
+      "id": 32,
+      "file": "carta-032.webp",
+      "description": "Mão de pedra da qual brotam flores amarelas."
     },
     {
-      "id": 33
+      "id": 33,
+      "file": "carta-033.webp",
+      "description": "Camaleão com padrão de tabuleiro sobre um jogo de xadrez."
     },
     {
-      "id": 34
+      "id": 34,
+      "file": "carta-034.webp",
+      "description": "Árvore de outono cujas folhas se transformam em pássaros."
     },
     {
-      "id": 35
+      "id": 35,
+      "file": "carta-035.webp",
+      "description": "Jardineiro regando uma planta luminosa."
     },
     {
-      "id": 36
+      "id": 36,
+      "file": "carta-036.webp",
+      "description": "Baleia formada por água e ondas."
     },
     {
-      "id": 37
+      "id": 37,
+      "file": "carta-037.webp",
+      "description": "Lagarta diante de um espelho que reflete um dragão."
     },
     {
-      "id": 38
+      "id": 38,
+      "file": "carta-038.webp",
+      "description": "Fatia de pão coberta por uma floresta de cogumelos."
     },
     {
-      "id": 39
+      "id": 39,
+      "file": "carta-039.webp",
+      "description": "Mulher correndo com vestido que se transforma em ondas."
     },
     {
-      "id": 40
+      "id": 40,
+      "file": "carta-040.webp",
+      "description": "Broto verde emergindo de uma casca de ovo."
     },
     {
-      "id": 41
+      "id": 41,
+      "file": "carta-041.webp",
+      "description": "Gigante de pedra protegendo uma casa da chuva."
     },
     {
-      "id": 42
+      "id": 42,
+      "file": "carta-042.webp",
+      "description": "Sardinha descansando em uma sala dentro de uma lata."
     },
     {
-      "id": 43
+      "id": 43,
+      "file": "carta-043.webp",
+      "description": "Casa com telhado feito de um livro aberto."
     },
     {
-      "id": 44
+      "id": 44,
+      "file": "carta-044.webp",
+      "description": "Fantasma tentando entrar em uma casa de passarinho."
     },
     {
-      "id": 45
+      "id": 45,
+      "file": "carta-045.webp",
+      "description": "Poltrona vermelha cercada no deserto."
     },
     {
-      "id": 46
+      "id": 46,
+      "file": "carta-046.webp",
+      "description": "Senhora costurando uma casa de retalhos."
     },
     {
-      "id": 47
+      "id": 47,
+      "file": "carta-047.webp",
+      "description": "Caranguejo carregando uma banheira."
     },
     {
-      "id": 48
+      "id": 48,
+      "file": "carta-048.webp",
+      "description": "Janela suspensa com cortina e pássaro adormecido."
     },
     {
-      "id": 49
+      "id": 49,
+      "file": "carta-049.webp",
+      "description": "Duas casas inclinadas apoiando-se mutuamente."
     },
     {
-      "id": 50
+      "id": 50,
+      "file": "carta-050.webp",
+      "description": "Urso dormindo com uma barraca sobre a barriga."
     },
     {
-      "id": 51
+      "id": 51,
+      "file": "carta-051.webp",
+      "description": "Cacto tentando abraçar um balão."
     },
     {
-      "id": 52
+      "id": 52,
+      "file": "carta-052.webp",
+      "description": "Astronautas separados por uma rachadura compartilhando um cachecol."
     },
     {
-      "id": 53
+      "id": 53,
+      "file": "carta-053.webp",
+      "description": "Homem jantando com seu reflexo fora de um espelho vazio."
     },
     {
-      "id": 54
+      "id": 54,
+      "file": "carta-054.webp",
+      "description": "Peça redonda tentando encaixar-se entre peças quadradas."
     },
     {
-      "id": 55
+      "id": 55,
+      "file": "carta-055.webp",
+      "description": "Bailarina de porcelana dançando com boneco de arame."
     },
     {
-      "id": 56
+      "id": 56,
+      "file": "carta-056.webp",
+      "description": "Pato amarelo entre barcos de papel preto."
     },
     {
-      "id": 57
+      "id": 57,
+      "file": "carta-057.webp",
+      "description": "Mãos saindo de telefones antigos e se cumprimentando."
     },
     {
-      "id": 58
+      "id": 58,
+      "file": "carta-058.webp",
+      "description": "Menina disputando cabo de guerra com sua sombra."
     },
     {
-      "id": 59
+      "id": 59,
+      "file": "carta-059.webp",
+      "description": "Fósforo apagado ao lado de uma vela acesa."
     },
     {
-      "id": 60
+      "id": 60,
+      "file": "carta-060.webp",
+      "description": "Cachorro jogando xadrez contra uma cadeira vazia."
     },
     {
-      "id": 61
+      "id": 61,
+      "file": "carta-061.webp",
+      "description": "Palhaço triste enchendo um balão feliz."
     },
     {
-      "id": 62
+      "id": 62,
+      "file": "carta-062.webp",
+      "description": "Bolo de aniversário com árvores no lugar das velas."
     },
     {
-      "id": 63
+      "id": 63,
+      "file": "carta-063.webp",
+      "description": "Crocodilo usando máscara de coelho."
     },
     {
-      "id": 64
+      "id": 64,
+      "file": "carta-064.webp",
+      "description": "Confetes transformando-se em peixes."
     },
     {
-      "id": 65
+      "id": 65,
+      "file": "carta-065.webp",
+      "description": "Mulher retirando máscara e revelando uma galáxia no rosto."
     },
     {
-      "id": 66
+      "id": 66,
+      "file": "carta-066.webp",
+      "description": "Esqueletos de madeira dançando sob uma bola de discoteca."
     },
     {
-      "id": 67
+      "id": 67,
+      "file": "carta-067.webp",
+      "description": "Presente sobre cadeira diante de mesa de festa vazia."
     },
     {
-      "id": 68
+      "id": 68,
+      "file": "carta-068.webp",
+      "description": "Pavão com cauda formada por leques coloridos."
     },
     {
-      "id": 69
+      "id": 69,
+      "file": "carta-069.webp",
+      "description": "Músico envolvido por fita que sai de seu trompete."
     },
     {
-      "id": 70
+      "id": 70,
+      "file": "carta-070.webp",
+      "description": "Máscara sorridente com reflexo triste na água."
     },
     {
-      "id": 71
+      "id": 71,
+      "file": "carta-071.webp",
+      "description": "Máquina de escrever com teclas de piano produzindo bolhas."
     },
     {
-      "id": 72
+      "id": 72,
+      "file": "carta-072.webp",
+      "description": "Robô montando um coração de madeira."
     },
     {
-      "id": 73
+      "id": 73,
+      "file": "carta-073.webp",
+      "description": "Máquina de costura unindo duas metades de uma montanha."
     },
     {
-      "id": 74
+      "id": 74,
+      "file": "carta-074.webp",
+      "description": "Peixe mecânico nadando entre peixes reais."
     },
     {
-      "id": 75
+      "id": 75,
+      "file": "carta-075.webp",
+      "description": "Torradeira lançando pequenas nuvens."
     },
     {
-      "id": 76
+      "id": 76,
+      "file": "carta-076.webp",
+      "description": "Inventor pedalando uma máquina para movimentar um cata-vento."
     },
     {
-      "id": 77
+      "id": 77,
+      "file": "carta-077.webp",
+      "description": "Telefone antigo com fio transformado em serpente."
     },
     {
-      "id": 78
+      "id": 78,
+      "file": "carta-078.webp",
+      "description": "Engrenagem com caracol no lugar de um dente."
     },
     {
-      "id": 79
+      "id": 79,
+      "file": "carta-079.webp",
+      "description": "Menina usando controle remoto para mudar a direção da chuva."
     },
     {
-      "id": 80
+      "id": 80,
+      "file": "carta-080.webp",
+      "description": "Lâmpada acesa contendo uma cidade apagada."
     },
     {
-      "id": 81
+      "id": 81,
+      "file": "carta-081.webp",
+      "description": "Água-viva transparente contendo um lustre aceso."
     },
     {
-      "id": 82
+      "id": 82,
+      "file": "carta-082.webp",
+      "description": "Mergulhador com guarda-chuva aberto no fundo do mar."
     },
     {
-      "id": 83
+      "id": 83,
+      "file": "carta-083.webp",
+      "description": "Onda gigante feita de páginas de livros."
     },
     {
-      "id": 84
+      "id": 84,
+      "file": "carta-084.webp",
+      "description": "Polvo tentando desfazer um nó nos tentáculos."
     },
     {
-      "id": 85
+      "id": 85,
+      "file": "carta-085.webp",
+      "description": "Farol projetando um feixe de escuridão."
     },
     {
-      "id": 86
+      "id": 86,
+      "file": "carta-086.webp",
+      "description": "Menina pescando estrelas refletidas na água."
     },
     {
-      "id": 87
+      "id": 87,
+      "file": "carta-087.webp",
+      "description": "Concha contendo um deserto com dunas e camelo."
     },
     {
-      "id": 88
+      "id": 88,
+      "file": "carta-088.webp",
+      "description": "Tubarão de papel entre patinhos de borracha."
     },
     {
-      "id": 89
+      "id": 89,
+      "file": "carta-089.webp",
+      "description": "Âncora suspensa por um balão vermelho sobre o oceano."
     },
     {
-      "id": 90
+      "id": 90,
+      "file": "carta-090.webp",
+      "description": "Escada submersa diante de porta da qual saem folhas secas."
     },
     {
-      "id": 91
+      "id": 91,
+      "file": "carta-091.webp",
+      "description": "Elefante de porcelana equilibrado sobre uma pena."
     },
     {
-      "id": 92
+      "id": 92,
+      "file": "carta-092.webp",
+      "description": "Senhora varrendo estrelas caídas na calçada."
     },
     {
-      "id": 93
+      "id": 93,
+      "file": "carta-093.webp",
+      "description": "Cidade invertida com árvore crescendo na direção oposta."
     },
     {
-      "id": 94
+      "id": 94,
+      "file": "carta-094.webp",
+      "description": "Criança flutuando enquanto sua pipa permanece no chão."
     },
     {
-      "id": 95
+      "id": 95,
+      "file": "carta-095.webp",
+      "description": "Balança equilibrando uma montanha e uma pluma."
     },
     {
-      "id": 96
+      "id": 96,
+      "file": "carta-096.webp",
+      "description": "Pássaro de pedra voando entre pássaros de algodão."
     },
     {
-      "id": 97
+      "id": 97,
+      "file": "carta-097.webp",
+      "description": "Xícara derramando café para cima e formando planetas."
     },
     {
-      "id": 98
+      "id": 98,
+      "file": "carta-098.webp",
+      "description": "Alpinista escalando uma corda suspensa no vazio."
     },
     {
-      "id": 99
+      "id": 99,
+      "file": "carta-099.webp",
+      "description": "Astronauta com botas de concreto sobre uma pequena lua."
     },
     {
-      "id": 100
+      "id": 100,
+      "file": "carta-100.webp",
+      "description": "Escada de nuvens com um sapato abandonado."
     },
     {
-      "id": 101
+      "id": 101,
+      "file": "carta-101.webp",
+      "description": "Camundongo observando impressão digital labiríntica com lupa."
     },
     {
-      "id": 102
+      "id": 102,
+      "file": "carta-102.webp",
+      "description": "Flor branca crescendo de uma fechadura."
     },
     {
-      "id": 103
+      "id": 103,
+      "file": "carta-103.webp",
+      "description": "Arqueólogo descobrindo um zíper enterrado no deserto."
     },
     {
-      "id": 104
+      "id": 104,
+      "file": "carta-104.webp",
+      "description": "Envelope fechado projetando sombra de pássaro."
     },
     {
-      "id": 105
+      "id": 105,
+      "file": "carta-105.webp",
+      "description": "Menina espiando por fechadura diante de um enorme olho."
     },
     {
-      "id": 106
+      "id": 106,
+      "file": "carta-106.webp",
+      "description": "Banana descascada revelando cristais preciosos."
     },
     {
-      "id": 107
+      "id": 107,
+      "file": "carta-107.webp",
+      "description": "Detetive seguindo pegadas que sobem pela parede."
     },
     {
-      "id": 108
+      "id": 108,
+      "file": "carta-108.webp",
+      "description": "Gaveta contendo uma tempestade com raio escapando."
     },
     {
-      "id": 109
+      "id": 109,
+      "file": "carta-109.webp",
+      "description": "Ouriço carregando chaves penduradas nos espinhos."
     },
     {
-      "id": 110
+      "id": 110,
+      "file": "carta-110.webp",
+      "description": "Cortina de veludo revelando uma cortina de água."
     },
     {
-      "id": 111
+      "id": 111,
+      "file": "carta-111.webp",
+      "description": "Homem de pijama passando o mar com um ferro de engomar."
     },
     {
-      "id": 112
+      "id": 112,
+      "file": "carta-112.webp",
+      "description": "Coelho puxando cenoura cujas raízes envolvem um planeta."
     },
     {
-      "id": 113
+      "id": 113,
+      "file": "carta-113.webp",
+      "description": "Tesoura cortando um raio de sol em pedaços."
     },
     {
-      "id": 114
+      "id": 114,
+      "file": "carta-114.webp",
+      "description": "Pinguim tomando sorvete enquanto sua sombra derrete."
     },
     {
-      "id": 115
+      "id": 115,
+      "file": "carta-115.webp",
+      "description": "Mulher regando lâmpadas plantadas em vasos, uma delas acesa."
     },
     {
-      "id": 116
+      "id": 116,
+      "file": "carta-116.webp",
+      "description": "Bailarina de porcelana dentro de um ovo quebrado."
     },
     {
-      "id": 117
+      "id": 117,
+      "file": "carta-117.webp",
+      "description": "Girafa com cachecol percorrido por uma locomotiva."
     },
     {
-      "id": 118
+      "id": 118,
+      "file": "carta-118.webp",
+      "description": "Borracha apagando a própria sombra."
     },
     {
-      "id": 119
+      "id": 119,
+      "file": "carta-119.webp",
+      "description": "Boneco de madeira empurrando gota gigante contendo barco de papel."
     },
     {
-      "id": 120
+      "id": 120,
+      "file": "carta-120.webp",
+      "description": "Mão fechando um zíper que une o céu diurno ao noturno."
     }
   ]
 }

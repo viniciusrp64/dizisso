@@ -6,6 +6,11 @@
 
 PR #1 mergeada após CI verde (`46142895191`), main `a3d118211d0a0e1b72debcb1b0696c5ddb1741cc`. GitHub Pages publicado com sucesso pelo workflow `46143333574`; HTTP 200 e partida real pelo endereço publicado confirmados. Nenhum deploy/tag/restart de produção do servidor foi usado.
 
+## Importação das cartas definitivas — 28/11/2026
+
+- Dono enviou ZIP com 120 WebP e manifesto; manifesto avulso idêntico ao do ZIP. Arquivo original preservado fora do Git em `/home/rp/uploads/entrelinhas/cartas.zip/baralho-completo-120-cartas.zip`.
+- Importação pelo script oficial, IDs 1–120 e descrições preservados; catálogo definitivo, sem geração de imagens em partidas. 30 testes/typecheck, verificação de assets e build locais passaram. Publicação pela PR desta alteração.
+
 ## Decisões
 
 ### Manual completo — pedido de 28/11/2026
@@ -43,7 +48,7 @@ PR #1 mergeada após CI verde (`46142895191`), main `a3d118211d0a0e1b72debcb1b06
 
 ## Próximo passo
 
-Nenhuma implementação pendente deste pedido. Quando o dono disponibilizar as ilustrações finais, importar conforme `ARTE.md`, validar e publicar por nova branch/PR. Não gerar imagens durante partidas, não retomar Pedravale nem outro projeto automaticamente.
+As 120 artes finais foram recebidas e importadas. Concluir validação e publicação pela PR desta alteração. Não gerar imagens durante partidas, não retomar Pedravale nem outro projeto automaticamente.
 
 ## Automação
 

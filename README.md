@@ -12,7 +12,7 @@ Depois de todos votarem, os aparelhos mostram a carta certa e o tabuleiro. Os pe
 
 ## Cartas
 
-O jogo inclui **120 cartas simbólicas de ensaio**, feitas em SVG nativo. As 120 ilustrações finais serão produzidas separadamente pelo dono. O tabuleiro e o peão têm arte original gerada e já estão integrados. [Prompt, nomes e importação](docs/ARTE.md).
+O jogo inclui **120 ilustrações definitivas**, fornecidas pelo dono e armazenadas em WebP. O baralho é finito e reutiliza o descarte quando necessário, sem gerar imagens durante as partidas. O tabuleiro e o peão têm arte original gerada e já estão integrados. [Prompt, nomes e importação](docs/ARTE.md).
 
 ## Desenvolvimento
 

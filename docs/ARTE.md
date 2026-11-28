@@ -52,4 +52,4 @@ Depois, branch + PR + CI verde + merge publica no mesmo endereço. Não é preci
 
 Ambos foram gerados com a ferramenta de imagens nesta sessão e inspecionados. Originais locais preservados em `/home/rp/.codex/generated_images/01a221e3-8882-72a0-8154-1de0ccb83f8f/`. O site referencia apenas cópias dentro deste repositório.
 
-As 120 cenas simbólicas provisórias são renderizadas por `components/Card.tsx` como arte vetorial nativa. Não são as ilustrações externas finais e o site as identifica como baralho de ensaio.
+As 120 ilustrações definitivas do dono foram importadas em 28/11/2026, com o manifesto de descrições. O catálogo usa os arquivos WebP locais e `provisional: false`. O componente mantém a arte vetorial como fallback para desenvolvimento; o baralho publicado usa as imagens finais.
