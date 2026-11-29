@@ -24,7 +24,7 @@ afterEach(async () => {
     await rm(folder, { recursive: true, force: true });
 });
 async function fixture() {
-  const root = await mkdtemp(path.join(os.tmpdir(), "entrelinhas-import-"));
+  const root = await mkdtemp(path.join(os.tmpdir(), "dizisso-import-"));
   temporary.push(root);
   const source = path.join(root, "artista");
   const target = path.join(root, "public/assets/cards");

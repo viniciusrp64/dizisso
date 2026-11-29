@@ -5,6 +5,7 @@ import { createServer } from "node:http";
 import { readFile, mkdir, writeFile, access } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
+import os from "node:os";
 import { fileURLToPath } from "node:url";
 
 process.chdir(path.resolve(fileURLToPath(new URL("..", import.meta.url))));
@@ -33,7 +34,7 @@ const broker = async () => {
   websockets.push(wss);
   wss.on("connection", (ws) => aedes.handle(createWebSocketStream(ws)));
   aedes.on("publish", (packet) => {
-    if (!packet.topic.startsWith("entrelinhas/")) return;
+    if (!packet.topic.startsWith("entrelinhas/")) return; // Stable wire namespace; see src/network/compat.ts.
     const raw = packet.payload.toString();
     if (
       raw.includes("Pessoa ") ||
@@ -100,7 +101,7 @@ try {
   const staticServer = createServer(async (req, res) => {
     let requested = decodeURIComponent(
       new URL(req.url, "http://localhost").pathname,
-    ).replace(/^\/entrelinhas\//, "/");
+    ).replace(/^\/(?:dizisso|entrelinhas)\//, "/");
     if (requested === "/" || requested.endsWith("/")) requested += "index.html";
     const file = path.resolve("dist", "." + requested);
     if (!file.startsWith(path.resolve("dist") + path.sep)) {
@@ -131,20 +132,30 @@ try {
   });
   servers.push(staticServer);
   const port = await listen(staticServer);
-  const local = process.env.BASE_URL ?? `http://127.0.0.1:${port}/entrelinhas/`;
+  const local =
+    process.env.BASE_URL ??
+    `http://127.0.0.1:${port}/${process.env.GITHUB_ACTIONS ? (process.env.GITHUB_REPOSITORY?.split("/").at(-1) ?? "dizisso") : "dizisso"}/`;
   const url = (code = "", screen = false) =>
     `${local}?${live ? "" : `relay=${encodeURIComponent(relays.join(","))}&`}${code ? `sala=${code}` : ""}${screen ? "&screen=1" : ""}`;
-  const existing =
-    "/home/rp/.cache/ms-playwright/chromium-1194/chrome-linux/chrome";
+  const existing = path.join(
+    os.homedir(),
+    ".cache/ms-playwright/chromium-1194/chrome-linux/chrome",
+  );
   const executablePath =
     process.env.CHROMIUM_PATH || (existsSync(existing) ? existing : undefined);
-  const localLibs = "/home/rp/.cache/chrome-libs/root/usr/lib/x86_64-linux-gnu";
+  const localLibs = path.join(
+    os.homedir(),
+    ".cache/chrome-libs/root/usr/lib/x86_64-linux-gnu",
+  );
   const env = { ...process.env };
   if (existsSync(localLibs)) {
     env.LD_LIBRARY_PATH = [localLibs, env.LD_LIBRARY_PATH]
       .filter(Boolean)
       .join(":");
-    env.FONTCONFIG_FILE = "/home/rp/.cache/chrome-libs/fc/fonts.conf";
+    env.FONTCONFIG_FILE = path.join(
+      os.homedir(),
+      ".cache/chrome-libs/fc/fonts.conf",
+    );
   }
   browser = await chromium.launch({
     executablePath,
@@ -167,11 +178,66 @@ try {
     p.on("pageerror", (error) => results.errors.push(error.message));
     return p;
   };
+  const migration = await page();
+  await migration.addInitScript(() => {
+    if (!localStorage.getItem("fixture.seeded")) {
+      localStorage.setItem(
+        "entrelinhas.session.v1",
+        JSON.stringify({
+          code: "ABCD2345",
+          role: "player",
+          playerId: "fixture-player",
+          token: "test-only",
+          name: "Migração",
+          clientId: "fixture-client",
+        }),
+      );
+      localStorage.setItem("fixture.seeded", "true");
+    }
+  });
+  await migration.goto(url());
+  await expect(
+    migration.getByRole("button", { name: /Sua história continua/ }),
+  ).toBeVisible();
+  expect(
+    await migration.evaluate(
+      () => JSON.parse(localStorage.getItem("dizisso.session.v1")).name,
+    ),
+  ).toBe("Migração");
+  await migration.evaluate(() => localStorage.removeItem("dizisso.session.v1"));
+  await migration.reload();
+  await expect(
+    migration.getByRole("button", { name: /Sua história continua/ }),
+  ).toHaveCount(0);
+  await migration.context().close();
   const visual = await page(1440, 1000);
   await visual.goto(url());
   await expect(
     visual.getByRole("heading", { name: /Uma pista/ }),
   ).toBeVisible();
+  await expect(visual).toHaveTitle(/Dizisso/);
+  await expect(visual.locator(".creator-credit")).toHaveAttribute(
+    "href",
+    "https://github.com/viniciusrp64",
+  );
+  await visual
+    .getByRole("button", { name: "Sobre e privacidade", exact: true })
+    .click();
+  await expect(
+    visual.getByRole("dialog", { name: "Sobre o Dizisso", exact: true }),
+  ).toBeVisible();
+  await expect(visual.getByText(/O navegador salva sua sessão/)).toBeVisible();
+  const license = visual.getByRole("link", {
+    name: "Licença MIT",
+    exact: true,
+  });
+  const legal = await visual.request.get(
+    new URL(await license.getAttribute("href"), visual.url()).href,
+  );
+  expect(legal.status()).toBe(200);
+  expect(await legal.text()).toContain("Copyright (c) 2026 Vinicius");
+  await visual.getByRole("button", { name: "Fechar", exact: true }).click();
+  expect(await visual.locator("body").innerText()).not.toContain("Entrelinhas");
   await screenshot(visual, "home-desktop");
   await noOverflow(visual, "home desktop");
   await visual.setViewportSize({ width: 390, height: 844 });
@@ -182,7 +248,7 @@ try {
   await visual.getByLabel("Seu nome").fill("Nome preservado");
   await visual.getByRole("button", { name: "Como jogar", exact: true }).click();
   const homeManual = visual.getByRole("dialog", {
-    name: "Como jogar Entrelinhas",
+    name: "Como jogar Dizisso",
   });
   await expect(homeManual).toBeVisible();
   await homeManual
@@ -226,7 +292,7 @@ try {
       { timeout: 15000 },
     );
     const code = await host.evaluate(
-      () => JSON.parse(localStorage.getItem("entrelinhas.session.v1")).code,
+      () => JSON.parse(localStorage.getItem("dizisso.session.v1")).code,
     );
     const phones = [host];
     for (let i = 1; i < count; i++) {
@@ -263,15 +329,14 @@ try {
     const states = () =>
       host.evaluate(
         (code) =>
-          JSON.parse(localStorage.getItem(`entrelinhas.host.v1.${code}`)).state,
+          JSON.parse(localStorage.getItem(`dizisso.host.v1.${code}`)).state,
         code,
       );
     const identities = async () => {
       const map = new Map();
       for (const p of phones) {
         const id = await p.evaluate(
-          () =>
-            JSON.parse(localStorage.getItem("entrelinhas.session.v1")).playerId,
+          () => JSON.parse(localStorage.getItem("dizisso.session.v1")).playerId,
         );
         map.set(id, p);
       }
@@ -282,7 +347,7 @@ try {
     const beforeManual = await states();
     for (const p of [host, phones[1]]) {
       await p.getByRole("button", { name: "Como jogar", exact: true }).click();
-      const manual = p.getByRole("dialog", { name: "Como jogar Entrelinhas" });
+      const manual = p.getByRole("dialog", { name: "Como jogar Dizisso" });
       await manual
         .getByRole("button", { name: "Pontuação", exact: true })
         .click();
@@ -320,7 +385,7 @@ try {
       const narrator = byId.get(storyteller.id);
       await expect(narrator.locator(".hand-screen")).toBeVisible();
       if (count === 3 && turn === 0 && !live) {
-        const pattern = "**/assets/cards/carta-*.webp*";
+        const pattern = `**/assets/cards/carta-${String(storyteller.hand[0]).padStart(3, "0")}.webp*`;
         await narrator.route(pattern, (route) => route.abort());
         await narrator.reload();
         await narrator
@@ -469,7 +534,7 @@ try {
             : correct;
         await expect(p.locator(".vote-screen")).toBeVisible();
         if (count === 3 && turn === 0 && i === 0 && !live) {
-          const pattern = "**/assets/cards/carta-*.webp*";
+          const pattern = `**/assets/cards/carta-${String(state.table.find((c) => c.slot === slot).cardId).padStart(3, "0")}.webp*`;
           await p.route(pattern, (route) => route.abort());
           await p.reload();
           await p
@@ -590,8 +655,7 @@ try {
       if (turn === 0) {
         const phone = phones[1];
         const before = await phone.evaluate(
-          () =>
-            JSON.parse(localStorage.getItem("entrelinhas.session.v1")).playerId,
+          () => JSON.parse(localStorage.getItem("dizisso.session.v1")).playerId,
         );
         await phone.reload();
         await phone
@@ -605,12 +669,28 @@ try {
         expect(
           await phone.evaluate(
             () =>
-              JSON.parse(localStorage.getItem("entrelinhas.session.v1"))
-                .playerId,
+              JSON.parse(localStorage.getItem("dizisso.session.v1")).playerId,
           ),
         ).toBe(before);
         expect((await states()).players).toHaveLength(count);
         reconnected = true;
+        if (count === 3 && !live) {
+          // Exercise a real host snapshot from the original storage namespace.
+          await host.evaluate((code) => {
+            for (const suffix of [
+              "session.v1",
+              `host.v1.${code}`,
+              `display.${code}`,
+            ]) {
+              const value = localStorage.getItem(`dizisso.${suffix}`);
+              if (value !== null) {
+                localStorage.setItem(`entrelinhas.${suffix}`, value);
+                localStorage.removeItem(`dizisso.${suffix}`);
+              }
+            }
+            localStorage.removeItem("dizisso.migrated.v1");
+          }, code);
+        }
         await host.reload();
         await host
           .getByRole("button", { name: /Sua história continua/ })

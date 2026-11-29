@@ -40,7 +40,7 @@ export class Relay {
   ) {
     this.clients = urls.map((url) => {
       const client = mqtt.connect(url, {
-        clientId: `el${uid().replaceAll("-", "").slice(0, 20)}`,
+        clientId: `dz${uid().replaceAll("-", "").slice(0, 20)}`,
         clean: true,
         protocolVersion: 4,
         connectTimeout: 20000,

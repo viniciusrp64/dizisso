@@ -14,6 +14,7 @@ import { Icon } from "./components/Icon";
 import { invitation, Lobby } from "./components/Lobby";
 import { Modal } from "./components/Modal";
 import { Play } from "./components/Play";
+import { About } from "./components/About";
 import { Rules } from "./components/Rules";
 
 const initialState: RoomUpdate = {
@@ -138,6 +139,7 @@ export default function App() {
   const [error, setError] = useState("");
   const [menu, setMenu] = useState(false);
   const [rules, setRules] = useState(false);
+  const [about, setAbout] = useState(false);
   const [boardOpen, setBoardOpen] = useState(false);
   const [zoom, setZoom] = useState<number | null>(null);
   const [screen, setScreen] = useState(false);
@@ -190,7 +192,7 @@ export default function App() {
       setRoom(created);
       setSaved(created.session);
       setScreen(
-        localStorage.getItem(`entrelinhas.display.${created.session.code}`) ===
+        localStorage.getItem(`dizisso.display.${created.session.code}`) ===
           "screen" ||
           created.session.role === "screen" ||
           (created.session.role === "host" &&
@@ -292,7 +294,7 @@ export default function App() {
   const displayScreen = (value: boolean) => {
     if (room)
       localStorage.setItem(
-        `entrelinhas.display.${room.session.code}`,
+        `dizisso.display.${room.session.code}`,
         value ? "screen" : "hand",
       );
     setScreen(value);
@@ -336,7 +338,7 @@ export default function App() {
         >
           <Icon name="moon" />
           <span>
-            entrelinhas<span className="brand-star">✦</span>
+            dizisso<span className="brand-star">✦</span>
           </span>
         </a>
         <button
@@ -583,6 +585,18 @@ export default function App() {
                 </span>
               </button>
             )}
+            <button
+              onClick={() => {
+                setAbout(true);
+                setMenu(false);
+              }}
+            >
+              <Icon name="help" />
+              <span>
+                <b>Sobre o Dizisso</b>
+                <small>Créditos, licença e privacidade.</small>
+              </span>
+            </button>
             <button onClick={sound.toggle}>
               <Icon name={sound.enabled ? "volume" : "mute"} />
               <span>
@@ -711,8 +725,9 @@ export default function App() {
           </p>
         </Modal>
       )}
+      {about && <About onClose={() => setAbout(false)} />}
       {rules && (
-        <Modal title="Como jogar Entrelinhas" onClose={() => setRules(false)}>
+        <Modal title="Como jogar Dizisso" onClose={() => setRules(false)}>
           <Rules onClose={() => setRules(false)} />
         </Modal>
       )}

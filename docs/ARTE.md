@@ -26,11 +26,11 @@ Prompt fornecido ao dono no início:
 
 O manifesto entregue pelo artista pode ser uma lista ou objeto com campo `cards`; IDs numéricos ou como `carta-001` são aceitos para as descrições. Os IDs do jogo permanecem 1–120. O importador valida o lote inteiro, converte/comprime as imagens para até 800 × 1200 e atualiza o catálogo. Pode importar uma parte agora e completar depois; o aviso de baralho de ensaio só desaparece quando as 120 cartas tiverem arte final.
 
-Como usuário `rp`, ajuste apenas o caminho da pasta de imagens:
+Na sua cópia do repositório, ajuste o caminho da pasta de imagens:
 
 ```bash
 # Entre no projeto e configure o Node.
-cd /home/rp/projetos/entrelinhas
+cd dizisso
 export PATH=$HOME/.local/node/bin:$PATH
 
 # Importe as imagens da pasta escolhida.
@@ -50,6 +50,6 @@ Depois, branch + PR + CI verde + merge publica no mesmo endereço. Não é preci
 
 `public/assets/pawns/peao-base.png`: explorador cerâmico neutro, 384 × 384, transparência real. A máscara alpha e a textura são coloridas em CSS para as dez cores.
 
-Ambos foram gerados com a ferramenta de imagens nesta sessão e inspecionados. Originais locais preservados em `/home/rp/.codex/generated_images/01a221e3-8882-72a0-8154-1de0ccb83f8f/`. O site referencia apenas cópias dentro deste repositório.
+Ambos foram produzidos com geração de imagens por IA e inspecionados. O site referencia as cópias versionadas neste repositório; os direitos e limites estão descritos em [NOTICE.md](../NOTICE.md).
 
 As 120 ilustrações definitivas do dono foram importadas em 28/11/2026, com o manifesto de descrições. O catálogo usa os arquivos WebP locais e `provisional: false`. O componente mantém a arte vetorial como fallback para desenvolvimento; o baralho publicado usa as imagens finais.

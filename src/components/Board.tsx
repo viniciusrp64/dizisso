@@ -120,7 +120,7 @@ export function Board({
               : `Rodada ${String(view.round).padStart(2, "0")}`}
           </span>
           <span className="board-wordmark">
-            entrelinhas<span>✦</span>
+            dizisso<span>✦</span>
           </span>
           {view.clue && <p>“{view.clue}”</p>}
           {!view.clue && (

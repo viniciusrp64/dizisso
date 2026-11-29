@@ -1,10 +1,10 @@
 # Rede e recuperação
 
-## Decisão para o problema do Pedravale
+## Transporte
 
-Foi lida a anotação R1 em `/home/rp/projetos/o-rio-silencioso/docs/dev/analises/playtest-1.md`. Ela registra PeerJS com STUN/TURN público, tentativas destruídas após 12 segundos e problemas possíveis de ICE, isolamento Wi-Fi ou relay. Não há diagnóstico conclusivo da rede física daquele encontro. O projeto antigo foi preservado.
+O transporte evita dependência de conexão direta entre aparelhos, negociações ICE e problemas de NAT ou isolamento do Wi-Fi.
 
-Entrelinhas usa **MQTT por WebSocket TLS**, com tráfego de saída para dois serviços. Os aparelhos não precisam se alcançar pela rede local, não negociam ICE e não usam WebRTC. Isso retira do caminho a classe de falhas de conexão direta/NAT relatada. Os testes de navegador desativam `RTCPeerConnection` expressamente.
+Dizisso usa **MQTT por WebSocket TLS**, com tráfego de saída para dois serviços. Os aparelhos não precisam se alcançar pela rede local, não negociam ICE e não usam WebRTC. Isso retira do caminho a classe de falhas de conexão direta/NAT relatada. Os testes de navegador desativam `RTCPeerConnection` expressamente.
 
 Relays padrão:
 
@@ -21,7 +21,7 @@ Referências dos endpoints: [EMQX](https://www.emqx.com/en/mqtt/public-mqtt5-bro
 
 TLS protege o transporte. Além disso, anúncios e negociação são autenticados/criptografados com AES-GCM, derivado do código de sala via PBKDF2. Cada aparelho negocia uma chave ECDH P-256 com o organizador; HKDF gera o canal AES-GCM individual. Mãos, votos e tokens de retomada só trafegam nesse canal privado. Um participante passivo que conheça o código da sala não tem a chave dos outros canais.
 
-Tópicos são derivados por SHA-256; não contêm nomes ou o código legível. Dados de jogo nunca são retidos no broker; somente o anúncio criptografado da sala, verificado por validade de tempo. Autoria e votos individuais só entram nas projeções públicas depois da apuração. O organizador, que executa a autoridade no navegador, é um participante confiável por definição; a solução não pretende esconder dele o estado que ele próprio mantém.
+Tópicos são derivados por SHA-256; não contêm nomes ou o código legível. O aplicativo não usa MQTT retain para mensagens de jogo; somente para o anúncio criptografado da sala, verificado por validade de tempo. Essa configuração não controla logs ou retenção operacional dos provedores. Autoria e votos individuais só entram nas projeções públicas depois da apuração. O organizador, que executa a autoridade no navegador, é um participante confiável por definição; a solução não pretende esconder dele o estado que ele próprio mantém.
 
 ## Retomada
 
@@ -34,3 +34,11 @@ Cada jogador salva seu lugar em localStorage. A reentrada autentica o token indi
 Testes locais iniciam dois brokers isolados e um servidor estático em `127.0.0.1`, **porta 0**, e encerram todos ao sair. O parâmetro `relay` só é aceito quando a página está em localhost/127.0.0.1 e só pode apontar para WebSockets nesses endereços. Convites públicos não podem injetar relays arbitrários.
 
 `E2E_LIVE=1` exercita os relays reais. `BASE_URL` permite testar o build publicado. Esses ensaios não substituem aparelhos físicos em Wi-Fi/4G distintos; os limites medidos estão no progresso do projeto. Não registrar payloads descriptografados, snapshots ou tokens em logs de rede.
+
+## Compatibilidade e marca
+
+Os identificadores de protocolo e a trava de organizador mantêm o namespace técnico original, `entrelinhas`, para preservar os códigos e o protocolo de salas existentes. Esse identificador fica isolado em `network/compat.ts`; não é a marca apresentada ao jogador. Na primeira abertura do Dizisso na mesma origem, dados locais são copiados uma vez para chaves `dizisso.*`, sem sobrescrever dados novos. A marca de migração evita ressuscitar uma sessão antiga depois da saída. Limpar todos os dados do site apaga também as cópias antigas.
+
+A hospedagem de arquivos é GitHub Pages, enquanto a autoridade da partida é o navegador organizador. Relays são infraestrutura externa de transporte, não um banco de partidas operado pelo responsável. Veja [PRIVACY.md](../PRIVACY.md).
+
+Com a mudança de slug do repositório, o endereço Pages também muda. O GitHub redireciona URLs do repositório, mas não promete redirecionar o site Pages antigo. Convites antigos com a URL anterior devem ser compartilhados novamente pelo novo site ou abertos com o mesmo código no endereço atual. A origem github.io continua a mesma para o armazenamento local.

@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 export function useSound() {
   const [enabled, setEnabled] = useState(
-    () => localStorage.getItem("entrelinhas.sound") === "true",
+    () => localStorage.getItem("dizisso.sound") === "true",
   );
   const context = useRef<AudioContext | null>(null);
   const prime = useCallback(() => {
@@ -40,7 +40,7 @@ export function useSound() {
   const toggle = () => {
     prime();
     setEnabled((value) => {
-      localStorage.setItem("entrelinhas.sound", String(!value));
+      localStorage.setItem("dizisso.sound", String(!value));
       return !value;
     });
   };

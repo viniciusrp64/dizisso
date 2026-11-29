@@ -16,11 +16,10 @@ export function Rules({ onClose }: { onClose?: () => void }) {
         Uma pista. Muitas interpretações. Qual era a carta do narrador?
       </p>
       <p>
-        Entrelinhas é um jogo de imaginação para <strong>3 a 10 pessoas</strong>
-        . Cada participante joga com suas próprias cartas no celular e tem um
-        peão de uma cor. Uma pessoa dá uma pista; as outras tentam descobrir a
-        imagem que a inspirou, enquanto oferecem cartas capazes de confundir o
-        grupo.
+        Dizisso é um jogo de imaginação para <strong>3 a 10 pessoas</strong>.
+        Cada participante joga com suas próprias cartas no celular e tem um peão
+        de uma cor. Uma pessoa dá uma pista; as outras tentam descobrir a imagem
+        que a inspirou, enquanto oferecem cartas capazes de confundir o grupo.
       </p>
       <nav className="manual-nav" aria-label="Índice do manual">
         <button onClick={() => jump("cartas")}>Quantas cartas?</button>

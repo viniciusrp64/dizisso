@@ -1,5 +1,5 @@
 {
-  "name": "entrelinhas",
+  "name": "dizisso",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -11,7 +11,9 @@
     "test:e2e": "node scripts/test-browser.mjs",
     "cards:import": "node scripts/import-cards.mjs",
     "check": "tsc -b && vitest run",
-    "format": "prettier --write src scripts tests"
+    "format": "prettier --write src scripts tests",
+    "licenses": "node scripts/licenses.mjs",
+    "prebuild": "npm run licenses"
   },
   "dependencies": {
     "@fontsource/dm-sans": "^5.2.8",
@@ -34,5 +36,16 @@
     "vite": "^8.4.0",
     "vitest": "^5.1.2",
     "ws": "^8.19.0"
-  }
+  },
+  "license": "MIT",
+  "author": {
+    "name": "Vinicius",
+    "url": "https://github.com/viniciusrp64"
+  },
+  "description": "Jogo gratuito de pistas e imagens para 3 a 10 pessoas, cada uma no próprio celular.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/viniciusrp64/dizisso.git"
+  },
+  "homepage": "https://viniciusrp64.github.io/dizisso/"
 }

@@ -236,7 +236,7 @@ export function Card({
         aria-label="Verso da carta"
       >
         <div className="back-orbit" />
-        <span>e</span>
+        <span>d</span>
         <i />
         <i />
       </div>

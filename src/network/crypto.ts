@@ -1,3 +1,4 @@
+import { WIRE_NAMESPACE } from "./compat";
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 export type Sealed = { iv: string; body: string };
@@ -32,7 +33,7 @@ export async function roomCrypto(code: string) {
   const key = await crypto.subtle.deriveKey(
     {
       name: "PBKDF2",
-      salt: encoder.encode("entrelinhas-room-v1"),
+      salt: encoder.encode(`${WIRE_NAMESPACE}-room-v1`),
       iterations: 120000,
       hash: "SHA-256",
     },
@@ -43,13 +44,13 @@ export async function roomCrypto(code: string) {
   );
   const digest = await crypto.subtle.digest(
     "SHA-256",
-    encoder.encode(`entrelinhas-v1/${code}`),
+    encoder.encode(`${WIRE_NAMESPACE}-v1/${code}`),
   );
   const topic = Array.from(new Uint8Array(digest))
     .map((n) => n.toString(16).padStart(2, "0"))
     .join("")
     .slice(0, 40);
-  return { key, topic: `entrelinhas/v1/${topic}` };
+  return { key, topic: `${WIRE_NAMESPACE}/v1/${topic}` };
 }
 export async function makeIdentity(saved?: {
   privateKey: JsonWebKey;
@@ -113,7 +114,7 @@ export async function sharedKey(
       name: "HKDF",
       hash: "SHA-256",
       salt: encoder.encode(code),
-      info: encoder.encode("entrelinhas-private-channel-v1"),
+      info: encoder.encode(`${WIRE_NAMESPACE}-private-channel-v1`),
     },
     material,
     { name: "AES-GCM", length: 256 },

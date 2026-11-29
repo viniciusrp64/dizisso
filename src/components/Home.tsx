@@ -5,6 +5,7 @@ import type { Session } from "../network/storage";
 import { Card } from "./Card";
 import { Icon } from "./Icon";
 import { Modal } from "./Modal";
+import { About } from "./About";
 import { Rules } from "./Rules";
 export function Home({
   initialCode,
@@ -32,6 +33,7 @@ export function Home({
     new URLSearchParams(location.search).get("screen") === "1",
   );
   const [rules, setRules] = useState(false);
+  const [about, setAbout] = useState(false);
   const [more, setMore] = useState(false);
   return (
     <main className="home-shell">
@@ -39,11 +41,11 @@ export function Home({
         <a
           className="brand"
           href={location.pathname}
-          aria-label="Entrelinhas, início"
+          aria-label="Dizisso, início"
         >
           <Icon name="moon" />
           <span>
-            entrelinhas<span className="brand-star">✦</span>
+            dizisso<span className="brand-star">✦</span>
           </span>
         </a>
         <button className="text-button" onClick={() => setRules(true)}>
@@ -66,7 +68,7 @@ export function Home({
             <br />
             Descubra o que passa pela cabeça dos seus amigos.
           </p>
-          <div className="home-art" aria-hidden="true">
+          <div className="home-art" aria-label="Cartas de exemplo do Dizisso">
             <div className="art-halo" />
             <img
               className="home-board"
@@ -250,13 +252,27 @@ export function Home({
         </div>
       </section>
       <footer className="home-footer">
-        <span>Feito para imaginar junto.</span>
+        <a
+          className="creator-credit"
+          href="https://github.com/viniciusrp64"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Desenvolvido por <strong>Vinicius</strong>
+        </a>
+        <button
+          className="text-button about-link"
+          onClick={() => setAbout(true)}
+        >
+          Sobre e privacidade
+        </button>
         {provisionalDeck && (
           <span>Baralho de ensaio · 120 cartas simbólicas</span>
         )}
       </footer>
+      {about && <About onClose={() => setAbout(false)} />}
       {rules && (
-        <Modal title="Como jogar Entrelinhas" onClose={() => setRules(false)}>
+        <Modal title="Como jogar Dizisso" onClose={() => setRules(false)}>
           <Rules onClose={() => setRules(false)} />
         </Modal>
       )}

@@ -1,3 +1,4 @@
+import { WIRE_NAMESPACE } from "./compat";
 import {
   act,
   addPlayer,
@@ -175,7 +176,7 @@ export class Room {
       // Duas abas do mesmo aparelho não podem publicar autoridades concorrentes para a sala.
       await new Promise<void>((resolve, reject) => {
         void navigator.locks.request(
-          `entrelinhas-host-${this.session.code}`,
+          `${WIRE_NAMESPACE}-host-${this.session.code}`,
           { ifAvailable: true },
           async (lock) => {
             if (!lock) {

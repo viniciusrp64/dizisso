@@ -20,8 +20,8 @@ export type Session = {
   name: string;
   clientId: string;
 };
-const SESSION = "entrelinhas.session.v1";
-export const hostKey = (code: string) => `entrelinhas.host.v1.${code}`;
+const SESSION = "dizisso.session.v1";
+export const hostKey = (code: string) => `dizisso.host.v1.${code}`;
 export function readSession(): Session | null {
   try {
     const value = JSON.parse(localStorage.getItem(SESSION) ?? "null");

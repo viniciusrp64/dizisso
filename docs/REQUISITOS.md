@@ -10,7 +10,7 @@ Pontuação: alguns acertam, narrador e quem acertou +3; todos/ninguém acertam,
 
 Arte: 120 cartas externas (`carta-001.webp` etc., 2:3), sem geração durante partidas. Visual próprio consistente e temas variados com motivos que se cruzam. Importador e manifest desacoplados do motor. Enquanto não entregues, baralho provisório identificado. Tabuleiro e peões podem ser gerados agora.
 
-Pareamento: ler anotação de Pedravale em `/home/rp/projetos/o-rio-silencioso/docs/dev/analises/playtest-1.md`, sobretudo R1. Não alterar aquele projeto. Garantir caminho que não exija conexão direta entre aparelhos/ICE.
+Pareamento: garantir um caminho por relay que não dependa de conexão direta entre aparelhos, negociação ICE ou isolamento da rede local. Não alterar outros projetos.
 
 Código modular; reconexão, recarga do organizador e clientes, validação autoritativa, mensagens idempotentes. Sem dados/tokens de produção. Testar motor/pontuação/privacidade/baralho e navegador com até 10 jogadores, central/sem central, toques, retomada e publicação.
 

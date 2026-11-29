@@ -8,6 +8,7 @@ import "@fontsource/fraunces/latin-400.css";
 import "@fontsource/fraunces/latin-500.css";
 import "@fontsource/fraunces/latin-400-italic.css";
 import App from "./App";
+import { migrateBrandStorage } from "./network/compat";
 import "./styles.css";
 
 class ErrorBoundary extends React.Component<
@@ -32,6 +33,7 @@ class ErrorBoundary extends React.Component<
     return this.props.children;
   }
 }
+migrateBrandStorage();
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <ErrorBoundary>
     <App />
