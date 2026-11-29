@@ -42,3 +42,7 @@ Os identificadores de protocolo e a trava de organizador mantêm o namespace té
 A hospedagem de arquivos é GitHub Pages, enquanto a autoridade da partida é o navegador organizador. Relays são infraestrutura externa de transporte, não um banco de partidas operado pelo responsável. Veja [PRIVACY.md](../PRIVACY.md).
 
 Com a mudança de slug do repositório, o endereço Pages também muda. O GitHub redireciona URLs do repositório, mas não promete redirecionar o site Pages antigo. Convites antigos com a URL anterior devem ser compartilhados novamente pelo novo site ou abertos com o mesmo código no endereço atual. A origem github.io continua a mesma para o armazenamento local.
+
+### Retomada com armazenamento cheio
+
+Se a migração não terminar por falta de espaço, a leitura pode usar os dados legados e a gravação pode substituir o slot antigo em vez de exigir uma segunda cópia completa. Dados novos têm prioridade. A saída explícita que descarta a sessão remove as chaves nova e antiga de sessão, impedindo sua restauração mesmo se o marcador não pôde ser salvo. Preferências e snapshots permanecem sujeitos à capacidade do navegador; nenhuma migração promete espaço ilimitado.

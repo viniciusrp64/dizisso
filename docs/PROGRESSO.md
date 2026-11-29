@@ -4,7 +4,7 @@
 
 Rebrand autorizado em 28/11/2026: marca **Dizisso**, créditos a [Vinicius](https://github.com/viniciusrp64), MIT, documentação e capturas para preparação de abertura do código. Repositório deve permanecer **privado** até o dono conferir e decidir publicá-lo. Destino do repositório: `viniciusrp64/dizisso`; site: https://viniciusrp64.github.io/dizisso/.
 
-Duas passagens concluídas; 44 testes/typecheck/build/assets, links locais e sessões locais de 3/10 jogadores com duas rodadas cada passaram. Quatro screenshots atuais no README. Aguardam conferência independente, CI completo e publicação pela PR. Não confundir preparação de abertura com autorização para tornar o repositório público.
+Duas passagens concluídas; 44 testes/typecheck/build/assets, links locais e sessões locais de 3/10 jogadores com duas rodadas cada passaram. Quatro screenshots atuais no README. Agente independente conferiu e apontou uma borda de quota na migração: corrigida com fallback de leitura/gravação e descarte das duas chaves de sessão na saída, com 46 testes verdes. Aguardam rechecagem pontual, CI completo e publicação pela PR. Não confundir preparação de abertura com autorização para tornar o repositório público.
 
 ## Funcionalidade vigente
 

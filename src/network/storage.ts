@@ -1,3 +1,4 @@
+import { readBrandValue, writeBrandValue, removeBrandValue } from "./compat";
 import type { GameState } from "../engine/types";
 export type Auth = {
   token: string;
@@ -20,28 +21,28 @@ export type Session = {
   name: string;
   clientId: string;
 };
-const SESSION = "dizisso.session.v1";
+const SESSION = "session.v1";
 export const hostKey = (code: string) => `dizisso.host.v1.${code}`;
 export function readSession(): Session | null {
   try {
-    const value = JSON.parse(localStorage.getItem(SESSION) ?? "null");
+    const value = JSON.parse(readBrandValue(SESSION) ?? "null");
     return value?.code && value?.clientId ? value : null;
   } catch {
     return null;
   }
 }
 export function saveSession(value: Session) {
-  localStorage.setItem(SESSION, JSON.stringify(value));
+  writeBrandValue(SESSION, JSON.stringify(value));
 }
 export function clearSession() {
-  localStorage.removeItem(SESSION);
+  removeBrandValue(SESSION);
 }
 export function saveHost(value: HostSnapshot) {
-  localStorage.setItem(hostKey(value.state.code), JSON.stringify(value));
+  writeBrandValue(`host.v1.${value.state.code}`, JSON.stringify(value));
 }
 export function readHost(code: string): HostSnapshot | null {
   try {
-    const value = JSON.parse(localStorage.getItem(hostKey(code)) ?? "null");
+    const value = JSON.parse(readBrandValue(`host.v1.${code}`) ?? "null");
     return value?.version === 1 && value?.state?.code === code ? value : null;
   } catch {
     return null;

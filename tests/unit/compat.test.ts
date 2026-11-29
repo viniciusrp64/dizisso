@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { migrateBrandStorage, WIRE_NAMESPACE } from "../../src/network/compat";
+import {
+  migrateBrandStorage,
+  WIRE_NAMESPACE,
+  readBrandValue,
+  writeBrandValue,
+  removeBrandValue,
+} from "../../src/network/compat";
 function storage() {
   const values = new Map<string, string>();
   return {
@@ -47,5 +53,42 @@ describe("Compatibilidade do rebrand", () => {
       throw Error("bloqueado");
     };
     expect(() => migrateBrandStorage(s)).not.toThrow();
+  });
+});
+
+describe("Retomada sob quota", () => {
+  it("lê e atualiza slots antigos quando uma nova cópia não cabe", () => {
+    const s = storage();
+    s.setItem(`${WIRE_NAMESPACE}.session.v1`, "sessão");
+    s.setItem(`${WIRE_NAMESPACE}.host.v1.ROOM`, "snapshot");
+    const set = s.setItem;
+    s.setItem = (key, value) => {
+      if (s.getItem(key) === null)
+        throw new DOMException("cheio", "QuotaExceededError");
+      set(key, value);
+    };
+    migrateBrandStorage(s);
+    expect(readBrandValue("session.v1", s)).toBe("sessão");
+    expect(readBrandValue("host.v1.ROOM", s)).toBe("snapshot");
+    writeBrandValue("host.v1.ROOM", "snapshot atualizado", s);
+    expect(readBrandValue("host.v1.ROOM", s)).toBe("snapshot atualizado");
+    removeBrandValue("session.v1", s);
+    migrateBrandStorage(s);
+    expect(readBrandValue("session.v1", s)).toBeNull();
+  });
+  it("não ressuscita a sessão quando só o marcador não cabe", () => {
+    const s = storage();
+    s.setItem(`${WIRE_NAMESPACE}.session.v1`, "antiga");
+    const set = s.setItem;
+    s.setItem = (key, value) => {
+      if (key === "dizisso.migrated.v1")
+        throw new DOMException("cheio", "QuotaExceededError");
+      set(key, value);
+    };
+    migrateBrandStorage(s);
+    expect(readBrandValue("session.v1", s)).toBe("antiga");
+    removeBrandValue("session.v1", s);
+    migrateBrandStorage(s);
+    expect(readBrandValue("session.v1", s)).toBeNull();
   });
 });

@@ -1,7 +1,8 @@
+import { readBrandValue, writeBrandValue } from "../network/compat";
 import { useCallback, useRef, useState } from "react";
 export function useSound() {
   const [enabled, setEnabled] = useState(
-    () => localStorage.getItem("dizisso.sound") === "true",
+    () => readBrandValue("sound") === "true",
   );
   const context = useRef<AudioContext | null>(null);
   const prime = useCallback(() => {
@@ -40,7 +41,7 @@ export function useSound() {
   const toggle = () => {
     prime();
     setEnabled((value) => {
-      localStorage.setItem("dizisso.sound", String(!value));
+      writeBrandValue("sound", String(!value));
       return !value;
     });
   };

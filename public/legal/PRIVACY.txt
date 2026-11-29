@@ -32,3 +32,7 @@ O som opcional usa Web Audio, e a leitura dos movimentos na central usa a sínte
 TLS protege os canais de transporte. O aplicativo usa AES-GCM e canais individuais negociados com ECDH/HKDF; o código da sala participa da descoberta via PBKDF2. O host recebe o estado completo. Conhecer o convite permite tentar entrar como participante ou tela central conforme as regras da sala. Criptografia não garante anonimato, proteção contra o próprio host, contra aparelho comprometido ou auditoria independente de segurança.
 
 A disponibilidade depende da internet, do organizador e dos relays. O projeto não oferece SLA. Relatos de segurança devem seguir [SECURITY.md](SECURITY.md), sem divulgar tokens, snapshots ou dados de jogadores em público.
+
+### Retomada com armazenamento cheio
+
+Se a migração não terminar por falta de espaço, a leitura pode usar os dados legados e a gravação pode substituir o slot antigo em vez de exigir uma segunda cópia completa. Dados novos têm prioridade. A saída explícita que descarta a sessão remove as chaves nova e antiga de sessão, impedindo sua restauração mesmo se o marcador não pôde ser salvo. Preferências e snapshots permanecem sujeitos à capacidade do navegador; nenhuma migração promete espaço ilimitado.

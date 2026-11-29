@@ -1,3 +1,4 @@
+import { readBrandValue, writeBrandValue } from "./network/compat";
 import { useEffect, useRef, useState } from "react";
 import { CARD_IDS, provisionalDeck } from "./cards";
 import { COLORS, type Action, type View } from "./engine/types";
@@ -192,8 +193,7 @@ export default function App() {
       setRoom(created);
       setSaved(created.session);
       setScreen(
-        localStorage.getItem(`dizisso.display.${created.session.code}`) ===
-          "screen" ||
+        readBrandValue(`display.${created.session.code}`) === "screen" ||
           created.session.role === "screen" ||
           (created.session.role === "host" &&
             created.session.playerId === null),
@@ -293,8 +293,8 @@ export default function App() {
   const showFinal = view?.phase === "finished";
   const displayScreen = (value: boolean) => {
     if (room)
-      localStorage.setItem(
-        `dizisso.display.${room.session.code}`,
+      writeBrandValue(
+        `display.${room.session.code}`,
         value ? "screen" : "hand",
       );
     setScreen(value);

@@ -31,7 +31,7 @@ O cliente compensa a diferença de relógio a partir de cada projeção. Recarga
 
 - `App.tsx`: orquestra as telas e diálogos; `Home`, `Lobby`, `Play`, `Board`, `Carousel`, `Rules` são componentes separados.
 - `Carousel.tsx`: scroll-snap horizontal, setas e envio por gesto vertical. Seleção por seta permanece estável durante a animação de rolagem.
-- `Card.tsx`: usa o arquivo de arte quando presente; caso contrário, renderiza a cena vetorial simbólica do baralho de ensaio.
+- `Card.tsx`: usa a arte definitiva; se ela falhar, mantém o ID e oferece recarga explícita. A cena vetorial fica restrita ao catálogo provisório de desenvolvimento.
 - `cards.ts` + `public/assets/cards/manifest.json`: catálogo independente das regras.
 - `styles/`: estilos separados de base, início, cartas, tabuleiro e partida.
 - `hooks/`: relógio e áudio opcionais. Som desligado por padrão; leitura de movimentos apenas na central quando ativada.

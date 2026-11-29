@@ -23,3 +23,42 @@ export function migrateBrandStorage(storage?: Storage) {
     // Blocked/quota-exceeded storage must not prevent the landing page opening.
   }
 }
+
+/** Incomplete migration may still need the original slot when storage is full. */
+export function readBrandValue(
+  suffix: string,
+  storage: Storage = window.localStorage,
+) {
+  const current = storage.getItem(`dizisso.${suffix}`);
+  return (
+    current ??
+    (storage.getItem("dizisso.migrated.v1") !== "true"
+      ? storage.getItem(`${WIRE_NAMESPACE}.${suffix}`)
+      : null)
+  );
+}
+export function writeBrandValue(
+  suffix: string,
+  value: string,
+  storage: Storage = window.localStorage,
+) {
+  try {
+    storage.setItem(`dizisso.${suffix}`, value);
+  } catch (error) {
+    const legacy = `${WIRE_NAMESPACE}.${suffix}`;
+    if (
+      storage.getItem("dizisso.migrated.v1") === "true" ||
+      storage.getItem(legacy) === null
+    )
+      throw error;
+    // Replacing an existing slot avoids the extra full snapshot allocation.
+    storage.setItem(legacy, value);
+  }
+}
+export function removeBrandValue(
+  suffix: string,
+  storage: Storage = window.localStorage,
+) {
+  storage.removeItem(`dizisso.${suffix}`);
+  storage.removeItem(`${WIRE_NAMESPACE}.${suffix}`);
+}
