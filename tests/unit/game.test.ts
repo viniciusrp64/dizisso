@@ -451,3 +451,78 @@ describe("Ritmo e saída de participantes", () => {
     conserved(next);
   });
 });
+
+describe("Escolha de cor no lobby", () => {
+  const lobby = (count = 3) => {
+    let s = createGame("ABCD2345", ids);
+    for (let i = 0; i < count; i++) s = addPlayer(s, `p${i}`, `Pessoa ${i}`);
+    return s;
+  };
+  it.each([
+    ["p1", "p2"],
+    ["p2", "p1"],
+  ])(
+    "resolve concorrência na ordem %s → %s sem cores repetidas",
+    (first, second) => {
+      let state = lobby();
+      const previous = state.players.find((p) => p.id === second)!.color;
+      state = act(state, actor(first), { type: "choose-color", color: 10 });
+      expect(() =>
+        act(state, actor(second), { type: "choose-color", color: 10 }),
+      ).toThrow("Essa cor acabou de ser escolhida");
+      expect(state.players.find((p) => p.id === second)!.color).toBe(previous);
+      expect(new Set(state.players.map((p) => p.color)).size).toBe(3);
+    },
+  );
+  it("libera a cor anterior, permite mudar com dez pessoas e reserva desconectados", () => {
+    let state = lobby(10);
+    state = act(state, owner, { type: "choose-color", color: 11 });
+    state = act(state, actor("p1"), { type: "choose-color", color: 0 });
+    state = setConnected(state, "p0", false);
+    expect(() =>
+      act(state, actor("p2"), { type: "choose-color", color: 11 }),
+    ).toThrow(RuleError);
+    state = act(state, owner, { type: "remove", playerId: "p1" });
+    state = act(state, actor("p2"), { type: "choose-color", color: 0 });
+    state = addPlayer(state, "new", "Novo");
+    expect(new Set(state.players.map((p) => p.color)).size).toBe(10);
+  });
+  it.each([-1, 12, 1.5, NaN, Infinity, "10", undefined])(
+    "rejeita cor inválida %s",
+    (color) => {
+      expect(() =>
+        act(lobby(), actor("p1"), { type: "choose-color", color } as never),
+      ).toThrow(RuleError);
+    },
+  );
+  it("não aceita central e bloqueia alterações depois de começar", () => {
+    expect(() =>
+      act(
+        lobby(),
+        { playerId: null, isOwner: true },
+        { type: "choose-color", color: 10 },
+      ),
+    ).toThrow(RuleError);
+    expect(() =>
+      act(game(), owner, { type: "choose-color", color: 10 }),
+    ).toThrow(RuleError);
+  });
+  it("só altera a cor do ator e preserva as escolhas na revanche", () => {
+    let state = act(lobby(), actor("p1"), {
+      type: "choose-color",
+      color: 10,
+      playerId: "p0",
+    } as never);
+    expect(state.players[0].color).toBe(0);
+    expect(state.players[1].color).toBe(10);
+    state = act(state, owner, { type: "start" });
+    state = act(state, owner, { type: "remove", playerId: "p2" });
+    state = act(state, owner, { type: "rematch" });
+    expect(state.players[1].color).toBe(10);
+  });
+  it("não inicia um snapshot com cores duplicadas", () => {
+    const state = lobby();
+    state.players[1].color = state.players[0].color;
+    expect(() => act(state, owner, { type: "start" })).toThrow(RuleError);
+  });
+});

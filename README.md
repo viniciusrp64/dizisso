@@ -39,7 +39,8 @@ Não precisa instalar aplicativo, criar conta ou gerar imagens. O baralho tem **
 1. Abra **[Dizisso](https://viniciusrp64.github.io/dizisso/)**, escolha um apelido e crie uma sala.
 2. Compartilhe o **QR Code, link ou código de oito caracteres**.
 3. Seus amigos entram pelo próprio navegador. O organizador também pode jogar.
-4. Com pelo menos três pessoas, o organizador inicia a partida.
+4. Na sala de espera, cada pessoa pode escolher a cor do seu bonequinho. São 12 opções para até 10 pessoas, sem cores repetidas; a primeira confirmação fica com a cor disputada, mantendo a cor anterior de quem não conseguiu a troca.
+5. Com pelo menos três pessoas, o organizador inicia a partida.
 
 O manual completo está no botão **Como jogar**: no início, na sala de espera e no menu da partida. Para usar uma TV, procure **Outras formas de jogar** no início ou a opção de tela central no menu.
 

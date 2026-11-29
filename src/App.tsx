@@ -419,6 +419,7 @@ export default function App() {
               send={send}
               copy={copy}
               online={state.connection === "connected"}
+              pending={state.pending}
               onRules={() => setRules(true)}
             />
           ) : showFinal ? (

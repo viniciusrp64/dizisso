@@ -48,7 +48,7 @@ Depois, branch + PR + CI verde + merge publica no mesmo endereço. Não é preci
 
 `public/assets/board/tabuleiro-base.webp`: imagem única, vista superior, 1024 × 1024, ilha onírica com centro livre. Casas, peões e cartas ficam sobre a imagem por coordenadas.
 
-`public/assets/pawns/peao-base.png`: explorador cerâmico neutro, 384 × 384, transparência real. A máscara alpha e a textura são coloridas em CSS para as dez cores.
+`public/assets/pawns/peao-base.png`: explorador cerâmico neutro, 384 × 384, transparência real. A máscara alpha e a textura são coloridas em CSS para as doze cores disponíveis (até dez jogadores).
 
 Ambos foram produzidos com geração de imagens por IA e inspecionados. O site referencia as cópias versionadas neste repositório; os direitos e limites estão descritos em [NOTICE.md](../NOTICE.md).
 

@@ -9,6 +9,8 @@ import type {
   View,
 } from "./types";
 
+import { COLORS } from "./types";
+
 export class RuleError extends Error {}
 export type Random = () => number;
 export const secureRandom: Random = () =>
@@ -83,7 +85,7 @@ export function addPlayer(
   );
   const next = structuredClone(state);
   const used = new Set(next.players.map((p) => p.color));
-  const color = Array.from({ length: 10 }, (_, i) => i).find(
+  const color = Array.from({ length: COLORS.length }, (_, i) => i).find(
     (i) => !used.has(i),
   )!;
   next.players.push({
@@ -238,6 +240,25 @@ export function act(
   const me = next.players.find((p) => p.id === actor.playerId);
   const story = narrator(next);
   switch (action.type) {
+    case "choose-color": {
+      requireRule(
+        me && next.phase === "lobby",
+        "Você só pode escolher sua cor na sala de espera.",
+      );
+      requireRule(
+        Number.isInteger(action.color) &&
+          action.color >= 0 &&
+          action.color < COLORS.length,
+        "Escolha uma cor válida.",
+      );
+      requireRule(
+        !next.players.some((p) => p.id !== me.id && p.color === action.color),
+        "Essa cor acabou de ser escolhida. Escolha outra.",
+      );
+      me.color = action.color;
+      break;
+    }
+
     case "start":
       requireRule(
         actor.isOwner && next.phase === "lobby",
@@ -250,6 +271,17 @@ export function act(
       requireRule(
         next.players.every((p) => p.connected),
         "Espere os jogadores reconectarem ou retire quem saiu.",
+      );
+      requireRule(
+        new Set(next.players.map((p) => p.color)).size ===
+          next.players.length &&
+          next.players.every(
+            (p) =>
+              Number.isInteger(p.color) &&
+              p.color >= 0 &&
+              p.color < COLORS.length,
+          ),
+        "Cada jogador precisa de uma cor válida e diferente antes de começar.",
       );
       next.narratorIndex = Math.floor(random() * next.players.length);
       beginRound(next, random);

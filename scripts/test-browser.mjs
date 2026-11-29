@@ -21,6 +21,10 @@ const servers = [],
   websockets = [],
   contexts = [];
 let browser;
+let holdColorPackets = false;
+const deferredColorPackets = [];
+const racingClients = new Set(),
+  arrivedRacers = new Set();
 const listen = (server) =>
   new Promise((resolve) =>
     server.listen(0, "127.0.0.1", () => resolve(server.address().port)),
@@ -32,9 +36,20 @@ const broker = async () => {
   servers.push(http);
   const wss = new WebSocketServer({ server: http, path: "/mqtt" });
   websockets.push(wss);
-  wss.on("connection", (ws) => aedes.handle(createWebSocketStream(ws)));
+  wss.on("connection", (ws) => {
+    const send = ws.send.bind(ws);
+    ws.send = (...args) => {
+      if (holdColorPackets) deferredColorPackets.push(() => send(...args));
+      else send(...args);
+    };
+    aedes.handle(createWebSocketStream(ws));
+  });
   aedes.on("publish", (packet) => {
     if (!packet.topic.startsWith("entrelinhas/")) return; // Stable wire namespace; see src/network/compat.ts.
+    if (holdColorPackets && packet.topic.includes("/up/")) {
+      const id = packet.topic.split("/").at(-1);
+      if (racingClients.has(id)) arrivedRacers.add(id);
+    }
     const raw = packet.payload.toString();
     if (
       raw.includes("Pessoa ") ||
@@ -344,6 +359,79 @@ try {
     };
     const byId = await identities();
     const all = central ? [...phones, central] : phones;
+    if (central) await expect(central.locator(".lobby-colors")).toHaveCount(0);
+    const beforeColors = await states();
+    if (!live) {
+      racingClients.clear();
+      arrivedRacers.clear();
+      for (const p of [phones[1], phones[2]])
+        racingClients.add(
+          await p.evaluate(
+            () =>
+              JSON.parse(localStorage.getItem("dizisso.session.v1")).clientId,
+          ),
+        );
+      try {
+        holdColorPackets = true;
+        await Promise.all(
+          [phones[1], phones[2]].map((p) =>
+            p.getByTestId("lobby-color-10").click(),
+          ),
+        );
+        await expect.poll(() => arrivedRacers.size, { timeout: 5000 }).toBe(2);
+      } finally {
+        holdColorPackets = false;
+        deferredColorPackets.splice(0).forEach((send) => send());
+      }
+      await expect
+        .poll(
+          async () =>
+            (await states()).players.filter((p) => p.color === 10).length,
+        )
+        .toBe(1);
+      const afterRace = await states();
+      const loser = [phones[1], phones[2]].find(
+        (p) =>
+          afterRace.players.find((player) => byId.get(player.id) === p)
+            .color !== 10,
+      );
+      await expect(loser.getByRole("alert")).toContainText(
+        "Essa cor acabou de ser escolhida",
+      );
+      const loserId = afterRace.players.find(
+        (player) => byId.get(player.id) === loser,
+      ).id;
+      expect(afterRace.players.find((p) => p.id === loserId).color).toBe(
+        beforeColors.players.find((p) => p.id === loserId).color,
+      );
+      await loser
+        .getByRole("button", { name: "Fechar aviso", exact: true })
+        .click();
+    } else {
+      await phones[1].getByTestId("lobby-color-10").click();
+      await expect(phones[1].getByTestId("lobby-color-10")).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+    }
+    await host.getByTestId("lobby-color-11").click();
+    await expect(host.getByTestId("lobby-color-11")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(phones[1].getByTestId("lobby-color-11")).toBeDisabled();
+    const chosenColors = (await states()).players.map((p) => ({
+      id: p.id,
+      color: p.color,
+    }));
+    expect(new Set(chosenColors.map((p) => p.color)).size).toBe(count);
+    await noOverflow(host, `escolha de cor ${count}`);
+    await screenshot(host, `cores-${count}`);
+    if (count === 3) {
+      await host.setViewportSize({ width: 320, height: 740 });
+      await noOverflow(host, "paleta de cores 320");
+      await host.setViewportSize({ width: 390, height: 844 });
+    }
     const beforeManual = await states();
     for (const p of [host, phones[1]]) {
       await p.getByRole("button", { name: "Como jogar", exact: true }).click();
@@ -706,6 +794,9 @@ try {
             "connected",
             { timeout: 20000 },
           );
+        expect(
+          (await states()).players.map((p) => ({ id: p.id, color: p.color })),
+        ).toEqual(chosenColors);
         hostRestored = true;
         await expect
           .poll(
@@ -737,6 +828,9 @@ try {
         .click();
       await expect(host.getByTestId("lobby-player")).toHaveCount(10);
       expect((await states()).players.every((p) => p.score === 0)).toBe(true);
+      expect(
+        (await states()).players.map((p) => ({ id: p.id, color: p.color })),
+      ).toEqual(chosenColors);
     }
     if (count === 3 && !live) {
       const current = await states();

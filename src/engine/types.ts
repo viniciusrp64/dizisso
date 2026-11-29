@@ -56,6 +56,7 @@ export type GameState = {
 export type Actor = { playerId: string | null; isOwner: boolean };
 export type Action =
   | { type: "start" }
+  | { type: "choose-color"; color: number }
   | { type: "clue"; cardId: number; clue: string }
   | { type: "submit"; cardIds: number[] }
   | { type: "vote"; slot: number }
@@ -108,6 +109,8 @@ export const COLORS = [
   { name: "Laranja", hex: "#efa35f", hue: 0 },
   { name: "Gelo", hex: "#c9e8eb", hue: 155 },
   { name: "Esmeralda", hex: "#4ebc88", hue: 105 },
+  { name: "Violeta", hex: "#8b66d6", hue: 260 },
+  { name: "Carmesim", hex: "#c64562", hue: 345 },
 ] as const;
 
 export const REASONS: Record<Reason, string> = {

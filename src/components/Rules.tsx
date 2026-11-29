@@ -56,7 +56,10 @@ export function Rules({ onClose }: { onClose?: () => void }) {
           </li>
         </ol>
         <p>
-          O jogo distribui as cartas, dá uma cor a cada peão e sorteia o
+          Na sala de espera, cada pessoa pode escolher a cor do seu peão entre
+          as cores livres. Ninguém pode usar a mesma cor; se duas pessoas
+          escolherem juntas, a primeira confirmação fica com ela. Quem não
+          trocar mantém a cor inicial. O jogo distribui as cartas e sorteia o
           primeiro narrador. Depois, a vez de narrar segue a ordem dos jogadores
           da sala. Quem criou a sala também pode jogar e não é um narrador
           permanente.

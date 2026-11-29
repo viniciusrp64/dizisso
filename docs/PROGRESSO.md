@@ -6,6 +6,13 @@ Rebrand autorizado em 28/11/2026: marca **Dizisso**, créditos a [Vinicius](http
 
 Duas passagens concluídas; 44 testes/typecheck/build/assets, links locais e sessões locais de 3/10 jogadores com duas rodadas cada passaram. Quatro screenshots atuais no README. Agente independente conferiu e apontou uma borda de quota na migração: corrigida com fallback de leitura/gravação e descarte das duas chaves de sessão na saída, com 46 testes verdes. A rechecagem independente aprovou a correção, sem achados materiais pendentes. Evidências de CI/publicação e commits finais são rastreadas na [PR #7](https://github.com/viniciusrp64/dizisso/pull/7) e nos workflows do repositório. Não confundir preparação de abertura com autorização para tornar o repositório público.
 
+## Escolha da cor do peão — pedido posterior ao rebrand
+
+- Cada participante pode trocar somente a própria cor no lobby. Paleta com 12 cores para até 10 vagas, garantindo opções livres mesmo na sala cheia. Cor inicial automática preservada se não trocar.
+- Ocupação validada no motor/organizador sobre o estado atual; escolha concorrente tem um vencedor, sem duplicação nem troca forçada da cor alheia. Desconectados mantêm reserva até remoção; a cor liberada por troca/remoção volta à paleta.
+- Cores preservadas na retomada e revanche; troca bloqueada após início e para centrais sem jogador. Validação de cores únicas também no início.
+- 59 testes/typecheck e build passaram. Navegador local com 3 jogadores/duas rodadas passou, incluindo disputa simultânea de dois clientes via relays com entregas temporariamente retidas: apenas um vencedor, aviso ao perdedor e nenhuma cor duplicada. CI e publicação ficam registrados na PR desta alteração e no progresso do ambiente de manutenção.
+
 ## Funcionalidade vigente
 
 - 3–10 jogadores; três usam 7 cartas em mão, narrador envia 1, outros 2; de quatro a dez, 6 em mão e um envio por pessoa. Sempre um voto por não narrador.

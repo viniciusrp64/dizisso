@@ -20,14 +20,17 @@ export function Lobby({
   send,
   copy,
   online,
+  pending,
   onRules,
 }: {
   view: View;
   send: (a: Action) => void;
   copy: (text: string) => void;
   online: boolean;
+  pending: boolean;
   onRules: () => void;
 }) {
+  const me = view.players.find((p) => p.id === view.me?.id);
   return (
     <section className="lobby-layout">
       <div className="lobby-invite">
@@ -89,6 +92,51 @@ export function Lobby({
             <span className="count-pill">{view.players.length} / 10</span>
           </div>
         </div>
+        {me && (
+          <fieldset className="lobby-colors" disabled={!online || pending}>
+            <legend>Seu bonequinho</legend>
+            <div className="color-preview">
+              <Pawn color={me.color} />
+              <span>
+                Sua cor: <strong>{COLORS[me.color].name}</strong>
+              </span>
+            </div>
+            <p>Escolha uma cor livre. Cores em uso ficam reservadas.</p>
+            <div className="color-options">
+              {COLORS.map((color, index) => {
+                const occupant = view.players.find((p) => p.color === index);
+                const selected = me.color === index;
+                const taken = !!occupant && !selected;
+                return (
+                  <button
+                    key={color.name}
+                    type="button"
+                    data-testid={`lobby-color-${index}`}
+                    aria-label={`Cor ${color.name}${selected ? ", sua cor" : taken ? `, em uso por ${occupant.name}` : ", disponível"}`}
+                    aria-pressed={selected}
+                    disabled={taken || selected}
+                    title={taken ? `Em uso por ${occupant.name}` : color.name}
+                    onClick={() => send({ type: "choose-color", color: index })}
+                  >
+                    <i style={{ background: color.hex }} aria-hidden="true" />
+                    <span>
+                      {color.name}
+                      <small>
+                        {selected ? "sua cor" : taken ? "em uso" : "livre"}
+                      </small>
+                    </span>
+                    {selected && <Icon name="check" />}
+                  </button>
+                );
+              })}
+            </div>
+            {pending && (
+              <small className="color-pending" role="status">
+                Confirmando escolha…
+              </small>
+            )}
+          </fieldset>
+        )}
         <div className="player-list">
           {view.players.map((player) => (
             <div
@@ -138,7 +186,8 @@ export function Lobby({
             disabled={
               view.players.length < 3 ||
               !view.players.every((p) => p.connected) ||
-              !online
+              !online ||
+              pending
             }
           >
             <Icon name="sparkle" />
