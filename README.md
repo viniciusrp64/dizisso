@@ -108,7 +108,7 @@ flowchart LR
   R <-->|Mensagens criptografadas por WSS| J
 ```
 
-**O host deve manter a página aberta.** Trocar de aplicativo, suspender o navegador, ficar sem bateria ou perder a internet pode interromper o andamento. A retomada existe no mesmo aparelho, mas não há transferência automática de organização. Os relays são públicos, sem garantia de disponibilidade; redes que bloqueiem suas conexões podem impedir a partida. Não há modo offline nem sincronização de conta entre aparelhos.
+**O host deve manter a página aberta.** Trocar de aplicativo, suspender o navegador, ficar sem bateria ou perder a internet pode interromper o andamento. A retomada existe no mesmo aparelho, mas não há transferência automática de organização. O transporte padrão é experimental, usando relays públicos de teste, sem garantia de disponibilidade; redes que bloqueiem suas conexões podem impedir a partida. Não há modo offline nem sincronização de conta entre aparelhos.
 
 ## Licença, créditos e inspiração
 
@@ -169,6 +169,8 @@ MQTT sobre WebSocket TLS, sem WebRTC ou negociação ICE. Relays padrão:
 As projeções escondem mãos alheias, autoria da mesa e votos individuais até a etapa correta. Ações carregam identificadores, rodada e fase para evitar duplicação ou aplicação tardia. Mensagens de jogo não usam MQTT retain; o anúncio criptografado da sala usa retenção para descoberta. Essa escolha não controla os logs dos provedores.
 
 Alguns identificadores técnicos da versão inicial foram mantidos para compatibilidade de salas e códigos. Dados locais são migrados uma vez para as chaves da marca nova. Detalhes: **[REDE.md](docs/REDE.md)** e **[ARQUITETURA.md](docs/ARQUITETURA.md)**.
+
+O [plano de relay para crescimento](docs/RELAY-PRODUCAO.md) avalia provedores, WSS/443, permissões por sala, custos e migração. Ele não representa um serviço dedicado já implantado.
 
 ### Testes, publicação e contribuição
 

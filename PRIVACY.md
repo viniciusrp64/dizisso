@@ -33,7 +33,7 @@ TLS protege os canais de transporte. O aplicativo usa AES-GCM e canais individua
 
 Links e QR incluem a identificação SHA-256 da chave do organizador no fragmento da URL, sem envio desse fragmento ao servidor HTTP. A identificação é persistida na sessão após confirmação criptográfica; uma identidade diferente é recusada. Entradas somente pelo código e sessões antigas sem identificação usam confiança no primeiro contato e não comprovam externamente quem deveria ser o organizador. Veja o [modelo de confiança](docs/IDENTIDADE.md).
 
-A disponibilidade depende da internet, do organizador e dos relays. O projeto não oferece SLA. Relatos de segurança devem seguir [SECURITY.md](SECURITY.md), sem divulgar tokens, snapshots ou dados de jogadores em público.
+A disponibilidade depende da internet, do organizador e dos relays. O projeto não oferece SLA. O transporte público atual é experimental; o [plano para relay dedicado](docs/RELAY-PRODUCAO.md) não está implantado. Uma futura implantação deverá atualizar provedores e retenção nesta política. Relatos de segurança devem seguir [SECURITY.md](SECURITY.md), sem divulgar tokens, snapshots ou dados de jogadores em público.
 
 ### Retomada com armazenamento cheio
 

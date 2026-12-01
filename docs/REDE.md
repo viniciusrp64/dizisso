@@ -13,7 +13,7 @@ Relays padrão:
 
 Os dois recebem os mesmos pacotes autenticados; IDs removem duplicatas. Se um cair, o outro continua. Não se usa HiveMQ público: os termos daquele broker limitam sua finalidade a testes de conexão e não autorizam uma aplicação dependente dele.
 
-EMQX/Mosquitto são serviços públicos compartilhados, sem SLA, conta dedicada ou garantia de disponibilidade. Servem a esta entrega pessoal sem cadastro ou infraestrutura nova. A rede ainda precisa permitir HTTPS e os dois endereços WSS acima; firewall que bloqueie todas essas saídas impedirá a sala. Um broker próprio em WSS/443 pode ser configurado por `VITE_RELAY_URLS` sem alterar motor ou interface.
+EMQX/Mosquitto são serviços públicos compartilhados, sem SLA, conta dedicada ou garantia de disponibilidade. A configuração atual é experimental: as páginas dos provedores não oferecem uma base para prometer operação de produção. O [plano de relay dedicado](RELAY-PRODUCAO.md) registra a avaliação e os requisitos para crescimento. A rede ainda precisa permitir HTTPS e os dois endereços WSS acima; firewall que bloqueie todas essas saídas impedirá a sala. Um broker próprio em WSS/443 pode ser configurado por `VITE_RELAY_URLS` sem alterar motor ou interface.
 
 Referências dos endpoints: [EMQX](https://www.emqx.com/en/mqtt/public-mqtt5-broker), [Mosquitto](https://test.mosquitto.org/). Nenhuma garantia de disponibilidade é presumida.
 

@@ -22,6 +22,7 @@ const servers = [],
   contexts = [];
 let browser;
 let holdColorPackets = false;
+let relayOutage = false;
 const deferredColorPackets = [];
 const racingClients = new Set(),
   arrivedRacers = new Set();
@@ -37,6 +38,10 @@ const broker = async () => {
   const wss = new WebSocketServer({ server: http, path: "/mqtt" });
   websockets.push(wss);
   wss.on("connection", (ws) => {
+    if (relayOutage) {
+      ws.close(1013, "Local recovery test");
+      return;
+    }
     const send = ws.send.bind(ws);
     ws.send = (...args) => {
       if (holdColorPackets) deferredColorPackets.push(() => send(...args));
@@ -486,6 +491,40 @@ try {
       color: p.color,
     }));
     expect(new Set(chosenColors.map((p) => p.color)).size).toBe(count);
+    if (count === 3 && !live) {
+      // Both local paths fail together. Public services are never affected.
+      const beforeOutage = (await states()).players.map((p) => ({
+        id: p.id,
+        color: p.color,
+      }));
+      relayOutage = true;
+      for (const wss of websockets)
+        for (const ws of wss.clients) ws.terminate();
+      for (const p of all)
+        await expect(p.locator(".game-shell")).not.toHaveAttribute(
+          "data-connected",
+          "connected",
+          { timeout: 15000 },
+        );
+      await expect(phones[1].locator(".connection-note")).toHaveText(
+        "Aguardando o organizador reconectar…",
+        { timeout: 35000 },
+      );
+      relayOutage = false;
+      for (const p of all)
+        await expect(p.locator(".game-shell")).toHaveAttribute(
+          "data-connected",
+          "connected",
+          { timeout: 25000 },
+        );
+      expect(
+        (await states()).players.map((p) => ({ id: p.id, color: p.color })),
+      ).toEqual(beforeOutage);
+      results.network.totalOutageRecovered = true;
+      console.log(
+        "Dois relays locais recuperados; lugares/cores preservados, seguindo a partida.",
+      );
+    }
     await noOverflow(host, `escolha de cor ${count}`);
     await screenshot(host, `cores-${count}`);
     if (count === 3) {

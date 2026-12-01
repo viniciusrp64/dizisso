@@ -12,6 +12,8 @@ Mudanças relevantes do Dizisso serão registradas aqui. O projeto utiliza numer
 
 ### Manutenção
 
+- Avaliação dos relays públicos, plano de transporte dedicado e ensaio isolado de queda/recuperação dos dois caminhos (#17).
+
 - Instruções de agentes e continuidade de manutenção removidas do versionamento; configuração de manutenção permanece local.
 
 - Estrutura de governança para contribuições: código de conduta, formulários de issues e modelo de pull request.
