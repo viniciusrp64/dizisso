@@ -2,17 +2,13 @@ import mqtt, { type MqttClient } from "mqtt";
 import { uid } from "./crypto";
 import { LIMITS, ExpiringMap, RateLimit, MqttFrameGuard } from "./limits";
 import { object, uuid } from "./protocol";
+import { configuredRelays } from "./config";
 
 // Saída TLS: não negocia ICE, não publica portas e funciona entre clientes isolados no Wi-Fi.
 // O relay só transporta ciphertext; nenhuma mão/voto é publicado em texto aberto.
-export const DEFAULT_RELAYS = (
-  import.meta.env.VITE_RELAY_URLS as string | undefined
-)
-  ?.split(",")
-  .filter((value) => value.startsWith("wss://")) ?? [
-  "wss://broker.emqx.io:8084/mqtt",
-  "wss://test.mosquitto.org:8081/mqtt",
-];
+export const DEFAULT_RELAYS = configuredRelays(
+  import.meta.env.VITE_RELAY_URLS as string | undefined,
+);
 export type RelayStatus = { connected: number; total: number };
 export function relayUrls(): string[] {
   // Override exclusivo de localhost para ensaios isolados. Nunca aceitar URL arbitrária em convite público.
@@ -54,6 +50,7 @@ export class Relay {
         connectTimeout: 20000,
         reconnectPeriod: 3000,
         keepalive: 25,
+        timerVariant: "native",
         resubscribe: false,
         queueQoSZero: false,
         forceNativeWebSocket: true,

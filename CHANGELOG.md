@@ -6,6 +6,8 @@ Mudanças relevantes do Dizisso serão registradas aqui. O projeto utiliza numer
 
 ### Segurança
 
+- CSP no build publicado, com origens de recursos/conexões restritas e configuração de relays validada; testes de bloqueio e de violações inesperadas (#19).
+
 - Sessões/snapshots com expiração de 7 dias sem uso ou 30 dias de idade; limpeza explícita no início, cópias legadas e fechamento de outras abas atuais (#18).
 
 - Convites vinculados à identidade do organizador, desafios frescos na negociação e proteção contra replay no protocolo v2; código/snapshots preservados, recarga de todos os aparelhos necessária (#16).

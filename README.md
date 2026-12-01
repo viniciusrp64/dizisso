@@ -172,6 +172,8 @@ Alguns identificadores técnicos da versão inicial foram mantidos para compatib
 
 O [plano de relay para crescimento](docs/RELAY-PRODUCAO.md) avalia provedores, WSS/443, permissões por sala, custos e migração. Ele não representa um serviço dedicado já implantado.
 
+A publicação inclui uma [política de conteúdo (CSP)](docs/CSP.md) que limita recursos à origem do jogo e aos relays configurados. Limitações de CSP via meta e dos estilos dinâmicos estão documentadas.
+
 ### Testes, publicação e contribuição
 
 Os testes unitários verificam regras, pontuação, conservação do baralho, projeções, criptografia, importação e apresentação. A campanha de navegador cobre 3 jogadores sem central, 10 com central, gestos, falha/recarga de imagem, reconexão, queda de relay, encerramento e revanche. Cenários automatizados não substituem testes com aparelhos físicos, Safari/iOS, redes diferentes ou leitura de TV a distância.

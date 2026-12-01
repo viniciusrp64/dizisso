@@ -13,6 +13,7 @@ await mkdir(".test-out", { recursive: true });
 const results = {
   scenarios: [],
   errors: [],
+  cspUnexpected: [],
   network: { webrtcDisabled: true, plaintextLeaks: 0 },
   screens: [],
 };
@@ -119,6 +120,7 @@ try {
   const live = process.env.E2E_LIVE === "1";
   const relays = live ? [] : await Promise.all([broker(), broker()]);
   const staticServer = createServer(async (req, res) => {
+    const requestUrl = new URL(req.url, "http://localhost");
     let requested = decodeURIComponent(
       new URL(req.url, "http://localhost").pathname,
     ).replace(/^\/(?:dizisso|entrelinhas)\//, "/");
@@ -129,8 +131,29 @@ try {
       return;
     }
     try {
-      const data = await readFile(file);
+      let data = await readFile(file);
       const ext = path.extname(file);
+      if (
+        ext === ".html" &&
+        !live &&
+        requestUrl.searchParams.get("policy") !== "production"
+      ) {
+        const html = data.toString();
+        const meta = html.match(
+          /<meta http-equiv="Content-Security-Policy" content="([^"]+)"/,
+        );
+        if (!meta || meta[1].includes("ws://"))
+          throw new Error("Build sem CSP de produção válida");
+        // Test-only substitution; the deployed artifact never allows loopback WS.
+        const localPolicy = meta[1]
+          .replaceAll("&#39;", "'")
+          .replaceAll("&amp;", "&")
+          .replace(
+            /connect-src[^;]*/,
+            `connect-src 'self' ${relays.join(" ")}`,
+          );
+        data = Buffer.from(html.replace(meta[1], localPolicy));
+      }
       res.setHeader(
         "Content-Type",
         {
@@ -182,13 +205,21 @@ try {
     args: ["--no-sandbox", "--disable-dev-shm-usage"],
     env,
   });
-  const page = async (width = 390, height = 844) => {
+  const page = async (width = 390, height = 844, expectedCsp = false) => {
     const context = await browser.newContext({
       viewport: { width, height },
       deviceScaleFactor: 1,
     });
     contexts.push(context);
+    await context.exposeBinding("fixtureCspReport", (_source, directive) => {
+      if (!expectedCsp) results.cspUnexpected.push(directive);
+    });
     await context.addInitScript(() => {
+      window.fixtureCsp = [];
+      document.addEventListener("securitypolicyviolation", (event) => {
+        window.fixtureCsp.push(event.effectiveDirective);
+        void window.fixtureCspReport(event.effectiveDirective).catch(() => {});
+      });
       Object.defineProperty(window, "RTCPeerConnection", {
         value: undefined,
         configurable: true,
@@ -198,6 +229,48 @@ try {
     p.on("pageerror", (error) => results.errors.push(error.message));
     return p;
   };
+  if (!live) {
+    const policy = await page(390, 844, true);
+    const address = new URL(url());
+    address.searchParams.set("policy", "production");
+    await policy.goto(address.href);
+    await expect(
+      policy.getByRole("heading", { name: /Uma pista/ }),
+    ).toBeVisible();
+    expect(
+      await policy
+        .locator('meta[http-equiv="Content-Security-Policy"]')
+        .getAttribute("content"),
+    ).not.toContain("ws://");
+    await policy.evaluate((relay) => {
+      const script = document.createElement("script");
+      script.textContent = "window.fixtureInlineExecuted = true";
+      document.head.append(script);
+      const img = new Image();
+      img.src = "https://example.invalid/csp-fixture.png";
+      document.body.append(img);
+      void fetch("https://example.invalid/csp-fixture").catch(() => {});
+      try {
+        new WebSocket(relay);
+      } catch {
+        /* A block is expected. */
+      }
+    }, relays[0]);
+    await expect
+      .poll(() => policy.evaluate(() => window.fixtureCsp))
+      .toEqual(
+        expect.arrayContaining(["script-src-elem", "img-src", "connect-src"]),
+      );
+    expect(
+      await policy.evaluate(() => window.fixtureInlineExecuted),
+    ).toBeUndefined();
+    await policy.evaluate(() => document.fonts.ready);
+    expect(
+      await policy.evaluate(() => document.fonts.check('400 16px "DM Sans"')),
+    ).toBe(true);
+    results.network.productionPolicyBlocksVerified = true;
+    await policy.context().close();
+  }
   const migration = await page();
   await migration.addInitScript(() => {
     if (!localStorage.getItem("fixture.seeded")) {
@@ -1078,8 +1151,9 @@ try {
   }
   expect(results.network.plaintextLeaks).toBe(0);
   expect(results.errors).toEqual([]);
+  expect(results.cspUnexpected).toEqual([]);
   console.log(
-    "Navegador: testes passaram; zero erros JS e zero mãos/votos em texto aberto no relay.",
+    "Navegador: testes passaram; zero erros JS, zero violações CSP inesperadas e zero mãos/votos em texto aberto no relay.",
   );
 } catch (error) {
   results.failure = error.message;
