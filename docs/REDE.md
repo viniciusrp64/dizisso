@@ -54,3 +54,7 @@ Mensagens, filas, negociações, deduplicação e publicações em voo têm teto
 ## Identidade e versão de rede
 
 Convites/QR vinculam a chave do host, e a sessão preserva essa identificação. Negociação com desafios frescos e mensagens ligadas à época/tópico/contador impedem aceitar pacotes de canais anteriores. O modo só código usa confiança no primeiro contato. Veja [IDENTIDADE.md](IDENTIDADE.md) para garantias, compatibilidade e limites.
+
+## Retenção local
+
+Sessões/snapshots e cópias de compatibilidade expiram por inatividade (7 dias) ou idade (30 dias). A limpeza ocorre na abertura/leitura/gravação; dados antigos recebem uma janela única de migração. A tela inicial oferece remoção explícita. Políticas, armazenamento cheio e limitação de origem em [ARMAZENAMENTO.md](ARMAZENAMENTO.md) e [PRIVACY.md](../PRIVACY.md).

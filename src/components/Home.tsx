@@ -15,6 +15,7 @@ export function Home({
   onCreate,
   onJoin,
   onResume,
+  onErase,
 }: {
   initialCode: string;
   saved: Session | null;
@@ -23,6 +24,7 @@ export function Home({
   onCreate: (name: string, screen: boolean) => void;
   onJoin: (code: string, name: string, screen: boolean) => void;
   onResume: () => void;
+  onErase: () => void;
 }) {
   const [mode, setMode] = useState<"create" | "join">(
     initialCode ? "join" : "create",
@@ -35,6 +37,7 @@ export function Home({
   const [rules, setRules] = useState(false);
   const [about, setAbout] = useState(false);
   const [more, setMore] = useState(false);
+  const [erasing, setErasing] = useState(false);
   return (
     <main className="home-shell">
       <header className="home-header">
@@ -266,11 +269,42 @@ export function Home({
         >
           Sobre e privacidade
         </button>
+        <button
+          className="text-button about-link"
+          disabled={busy}
+          onClick={() => setErasing(true)}
+        >
+          Apagar dados deste aparelho
+        </button>
         {provisionalDeck && (
           <span>Baralho de ensaio · 120 cartas simbólicas</span>
         )}
       </footer>
       {about && <About onClose={() => setAbout(false)} />}
+      {erasing && (
+        <Modal
+          title="Apagar dados deste aparelho?"
+          onClose={() => setErasing(false)}
+        >
+          <p>
+            Isso remove sessões, salas salvas, chaves e preferências do Dizisso
+            neste navegador, incluindo cópias antigas. Uma sala organizada aqui
+            não poderá ser retomada.
+          </p>
+          <p>
+            Os aparelhos dos amigos e registros dos provedores não são apagados.
+          </p>
+          <button className="button primary" onClick={onErase}>
+            Apagar agora
+          </button>
+          <button
+            className="button secondary"
+            onClick={() => setErasing(false)}
+          >
+            Cancelar
+          </button>
+        </Modal>
+      )}
       {rules && (
         <Modal title="Como jogar Dizisso" onClose={() => setRules(false)}>
           <Rules onClose={() => setRules(false)} />

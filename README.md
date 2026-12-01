@@ -88,7 +88,7 @@ Se alguém precisar sair, o organizador pode retirar a pessoa pelo menu, com con
 | Relays EMQX e Mosquitto | Transportam mensagens criptografadas e recebem metadados técnicos de conexão. |
 | GitHub Pages | Entrega o site, imagens e fontes; o GitHub recebe as requisições de acesso. |
 
-O armazenamento local **não tem expiração automática nem é um cofre criptografado em repouso**. Para apagar os dados deste aparelho, exclua os dados do site nas configurações do navegador. Isso pode impedir a retomada; limpar os dados do organizador perde a recuperação daquela sala.
+Sessões e salas salvas expiram após **7 dias sem uso ou 30 dias desde a criação**. A limpeza ocorre ao abrir/retomar/gravar; não roda com o navegador fechado. O armazenamento não é um cofre criptografado. Na tela inicial, **Apagar dados deste aparelho** remove sessões, salas, chaves, preferências e cópias antigas após confirmação. Apagar os dados do organizador perde a recuperação daquela sala. O Pages atual compartilha origem com outros projetos do mesmo domínio; detalhes e migração de dados antigos em [armazenamento e isolamento](docs/ARMAZENAMENTO.md).
 
 Os provedores de hospedagem e relay podem manter registros técnicos conforme suas práticas. O jogo não promete anonimato ou ausência total de logs de terceiros. Evite informações pessoais nas pistas e jogue com um organizador de confiança.
 

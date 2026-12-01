@@ -206,10 +206,10 @@ try {
         JSON.stringify({
           code: "ABCD2345",
           role: "player",
-          playerId: "fixture-player",
-          token: "test-only",
+          playerId: "00000000-0000-4000-8000-000000000001",
+          token: "00000000-0000-4000-8000-000000000002",
           name: "Migração",
-          clientId: "fixture-client",
+          clientId: "00000000-0000-4000-8000-000000000003",
         }),
       );
       localStorage.setItem("fixture.seeded", "true");
@@ -230,6 +230,88 @@ try {
     migration.getByRole("button", { name: /Sua história continua/ }),
   ).toHaveCount(0);
   await migration.context().close();
+  if (!live) {
+    const privacy = await page(390, 844);
+    await privacy.addInitScript(() => {
+      if (localStorage.getItem("fixture.expiry")) return;
+      const retention = {
+        createdAt: Date.now() - 8 * 86400_000,
+        lastUsedAt: Date.now() - 8 * 86400_000,
+      };
+      const session = {
+        code: "ABCD2345",
+        role: "player",
+        name: "Ensaio",
+        clientId: crypto.randomUUID(),
+        playerId: null,
+        token: "",
+        retention,
+      };
+      localStorage.setItem("dizisso.session.v1", JSON.stringify(session));
+      localStorage.setItem("entrelinhas.session.v1", JSON.stringify(session));
+      localStorage.setItem("outro.projeto.fixture", "preservado");
+      localStorage.setItem("fixture.expiry", "true");
+    });
+    await privacy.goto(url());
+    await expect(
+      privacy.getByRole("button", { name: /Sua história continua/ }),
+    ).toHaveCount(0);
+    expect(
+      await privacy.evaluate(() =>
+        localStorage.getItem("entrelinhas.session.v1"),
+      ),
+    ).toBeNull();
+    const otherTab = await privacy.context().newPage();
+    otherTab.on("pageerror", (error) => results.errors.push(error.message));
+    await otherTab.goto(url());
+    await otherTab.getByLabel("Seu nome").fill("Ensaio local");
+    await otherTab
+      .getByRole("button", { name: "Criar sala e convidar" })
+      .click();
+    await expect(otherTab.getByTestId("lobby-player")).toHaveCount(1);
+    await privacy
+      .getByRole("button", { name: "Apagar dados deste aparelho", exact: true })
+      .click();
+    const erase = privacy.getByRole("dialog", {
+      name: "Apagar dados deste aparelho?",
+      exact: true,
+    });
+    await expect(erase).toBeVisible();
+    await screenshot(privacy, "apagar-dados-confirmacao");
+    await erase.getByRole("button", { name: "Cancelar", exact: true }).click();
+    expect(
+      await privacy.evaluate(
+        () => !!localStorage.getItem("dizisso.session.v1"),
+      ),
+    ).toBe(true);
+    await privacy
+      .getByRole("button", { name: "Apagar dados deste aparelho", exact: true })
+      .click();
+    await erase
+      .getByRole("button", { name: "Apagar agora", exact: true })
+      .click();
+    await expect(
+      privacy.getByRole("heading", { name: /Uma pista/ }),
+    ).toBeVisible();
+    await expect(otherTab.locator(".connection-banner")).toHaveText(
+      "Os dados do jogo foram apagados em outra aba. Volte ao início para criar outra sala.",
+    );
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(
+      await privacy.evaluate(() =>
+        Object.keys(localStorage).filter((key) =>
+          /^(dizisso|entrelinhas)\.(session|host)\./.test(key),
+        ),
+      ),
+    ).toEqual([]);
+    expect(
+      await privacy.evaluate(() =>
+        localStorage.getItem("outro.projeto.fixture"),
+      ),
+    ).toBe("preservado");
+    results.network.localEraseVerified = true;
+    await privacy.context().close();
+  }
   const visual = await page(1440, 1000);
   await visual.goto(url());
   await expect(

@@ -20,6 +20,8 @@ import {
 } from "./crypto";
 import { Relay, type RelayStatus } from "./relay";
 import { Channel, handshakeContext, welcomeContext } from "./channel";
+import { eraseLocalData } from "./retention";
+import { browserStorage } from "./compat";
 import {
   type Auth,
   type HostSnapshot,
@@ -109,6 +111,7 @@ export class Room {
   private closed = false;
   private lastViewAt = 0;
   private lastHelloAt = 0;
+  private lastPersistAt = 0;
   private pendingAction: {
     action: Action;
     id: string;
@@ -155,9 +158,14 @@ export class Room {
       auth: {},
       ownerId,
     };
-    saveHost(room.host);
-    saveSession(room.session);
+    const savedHost = saveHost(room.host);
+    const savedSession = saveSession(room.session);
     await room.initialize();
+    if (!savedHost || !savedSession)
+      room.update({
+        message:
+          "Não foi possível salvar neste aparelho. Mantenha esta aba aberta.",
+      });
     return room;
   }
   static async join(
@@ -272,7 +280,19 @@ export class Room {
     this.timer = setInterval(() => this.tick(), 4000);
     document.addEventListener("visibilitychange", this.onVisibility);
     window.addEventListener("online", this.onOnline);
+    window.addEventListener("storage", this.onStorage);
   }
+  private onStorage = (event: StorageEvent) => {
+    if (event.key !== "dizisso.erase.v1" || !event.newValue) return;
+    this.update({
+      view: null,
+      connection: "error",
+      message:
+        "Os dados do jogo foram apagados em outra aba. Volte ao início para criar outra sala.",
+    });
+    this.close();
+    eraseLocalData(browserStorage(), false);
+  };
   private onVisibility = () => {
     if (document.visibilityState === "visible") {
       this.lastViewAt = Date.now();
@@ -292,9 +312,14 @@ export class Room {
     return { playerId: this.host?.ownerId ?? null, isOwner: true };
   }
   private persist() {
+    if (this.closed) return;
     if (this.host) {
       try {
-        saveHost(this.host);
+        this.lastPersistAt = Date.now();
+        const savedHost = saveHost(this.host),
+          savedSession = saveSession(this.session);
+        if (!savedHost || !savedSession)
+          throw new Error("Retomada indisponível");
       } catch {
         this.update({
           message:
@@ -643,7 +668,7 @@ export class Room {
         }
         this.session.token = message.token;
         this.session.playerId = message.playerId;
-        saveSession(this.session);
+        const saved = saveSession(this.session);
         this.lastViewAt = Date.now();
         if (resuming && this.pendingAction) {
           if (
@@ -666,7 +691,11 @@ export class Room {
           // Atualizações periódicas não devem apagar um erro de ação já exibido.
           // Limpe apenas o aviso de conexão ao retomar; o jogador fecha o erro
           // ou inicia outra ação explicitamente.
-          message: resuming ? "" : this.current.message,
+          message: !saved
+            ? "A retomada local não está disponível. Mantenha esta aba aberta."
+            : resuming
+              ? ""
+              : this.current.message,
           pending: !!this.pendingAction,
         });
       } else if (message.kind === "error") {
@@ -721,6 +750,7 @@ export class Room {
   private tick() {
     if (this.closed) return;
     if (this.host) {
+      if (Date.now() - this.lastPersistAt >= 60000) this.persist();
       void this.announce();
       let changed = false;
       for (const peer of this.peers.values()) {
@@ -774,6 +804,7 @@ export class Room {
     }
   }
   send(action: Action) {
+    if (this.closed) return;
     this.update({ message: "" });
     if (this.host) {
       try {
@@ -826,6 +857,7 @@ export class Room {
     this.releaseHostLock = null;
     document.removeEventListener("visibilitychange", this.onVisibility);
     window.removeEventListener("online", this.onOnline);
+    window.removeEventListener("storage", this.onStorage);
     if (forget) clearSession();
   }
 }

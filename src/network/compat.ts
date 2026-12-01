@@ -2,6 +2,13 @@
 // The network version is separate and may require all clients to reload.
 // This is the sole legacy brand retained in application code; never render it.
 export const WIRE_NAMESPACE = "entrelinhas";
+export function browserStorage(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
 
 /** Copy local recovery data to the new brand without deleting old-version data. */
 export function migrateBrandStorage(storage?: Storage) {
@@ -28,15 +35,19 @@ export function migrateBrandStorage(storage?: Storage) {
 /** Incomplete migration may still need the original slot when storage is full. */
 export function readBrandValue(
   suffix: string,
-  storage: Storage = window.localStorage,
+  storage: Storage | null = browserStorage(),
 ) {
-  const current = storage.getItem(`dizisso.${suffix}`);
-  return (
-    current ??
-    (storage.getItem("dizisso.migrated.v1") !== "true"
-      ? storage.getItem(`${WIRE_NAMESPACE}.${suffix}`)
-      : null)
-  );
+  if (!storage) return null;
+  try {
+    return (
+      storage.getItem(`dizisso.${suffix}`) ??
+      (storage.getItem("dizisso.migrated.v1") !== "true"
+        ? storage.getItem(`${WIRE_NAMESPACE}.${suffix}`)
+        : null)
+    );
+  } catch {
+    return null;
+  }
 }
 export function writeBrandValue(
   suffix: string,
