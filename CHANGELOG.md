@@ -4,6 +4,14 @@ Mudanças relevantes do Dizisso serão registradas aqui. O projeto utiliza numer
 
 ## Não publicado
 
+### Segurança
+
+- Limites de payloads, filas, negociações, deduplicação e publicação MQTT, com validação de mensagens e recuperação após tráfego inválido (#15).
+
+### Manutenção
+
+- Instruções de agentes e continuidade de manutenção removidas do versionamento; configuração de manutenção permanece local.
+
 - Estrutura de governança para contribuições: código de conduta, formulários de issues e modelo de pull request.
 - Documentação preparada para contribuições externas.
 

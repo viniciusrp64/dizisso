@@ -360,6 +360,45 @@ try {
     const byId = await identities();
     const all = central ? [...phones, central] : phones;
     if (central) await expect(central.locator(".lobby-colors")).toHaveCount(0);
+    if (!live) {
+      // Synthetic invalid traffic is sent ONLY to the disposable local broker.
+      const digest = await crypto.subtle.digest(
+        "SHA-256",
+        new TextEncoder().encode(`entrelinhas-v1/${code}`),
+      );
+      const hash = Array.from(new Uint8Array(digest))
+        .map((n) => n.toString(16).padStart(2, "0"))
+        .join("")
+        .slice(0, 40);
+      const topic = `entrelinhas/v1/${hash}/hello`;
+      await Promise.all(
+        Array.from(
+          { length: 500 },
+          () =>
+            new Promise((resolve, reject) =>
+              brokers[0].publish(
+                {
+                  topic,
+                  qos: 0,
+                  retain: false,
+                  payload: Buffer.from(
+                    JSON.stringify({
+                      id: crypto.randomUUID(),
+                      value: { iv: "invalid", body: "invalid" },
+                    }),
+                  ),
+                },
+                (error) => (error ? reject(error) : resolve()),
+              ),
+            ),
+        ),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 1100));
+      expect((await states()).players).toHaveLength(count);
+      console.log(
+        `Cenário ${count}: tráfego inválido local descartado; seguindo com ações normais.`,
+      );
+    }
     const beforeColors = await states();
     let raceLoser;
     if (!live) {

@@ -46,3 +46,7 @@ Com a mudança de slug do repositório, o endereço Pages também muda. O GitHub
 ### Retomada com armazenamento cheio
 
 Se a migração não terminar por falta de espaço, a leitura pode usar os dados legados e a gravação pode substituir o slot antigo em vez de exigir uma segunda cópia completa. Dados novos têm prioridade. A saída explícita que descarta a sessão remove as chaves nova e antiga de sessão, impedindo sua restauração mesmo se o marcador não pôde ser salvo. Preferências e snapshots permanecem sujeitos à capacidade do navegador; nenhuma migração promete espaço ilimitado.
+
+## Limites de recursos
+
+Mensagens, filas, negociações, deduplicação e publicações em voo têm tetos e expiração. Excesso pode ser descartado e recuperado por retransmissão/sincronização. Os valores e limites das garantias estão em [LIMITES-REDE.md](LIMITES-REDE.md).

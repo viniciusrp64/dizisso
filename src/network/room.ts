@@ -36,21 +36,25 @@ export type RoomUpdate = {
   relays: RelayStatus;
   pending: boolean;
 };
-type Envelope = { kind: "hello"; id: string; publicKey: JsonWebKey };
-type Notice = { publicKey: JsonWebKey; epoch: string; at: number; version: 1 };
-type Request =
-  | { kind: "login"; token: string; role: "player" | "screen"; name: string }
-  | { kind: "action"; action: Action; id: string; round: number; phase: Phase }
-  | { kind: "ping" };
-type Reply =
-  | {
-      kind: "view";
-      view: View;
-      ack?: string;
-      playerId: string | null;
-      token: string;
-    }
-  | { kind: "error"; message: string; ack?: string };
+import {
+  LIMITS,
+  ExpiringMap,
+  RateLimit,
+  ReceiveQueue,
+  PeerMap,
+} from "./limits";
+import {
+  validSealed,
+  validPacket,
+  validHello,
+  validNotice,
+  validRequest,
+  validReply,
+  type Envelope,
+  type Notice,
+  type Request,
+  type Reply,
+} from "./protocol";
 type Peer = {
   key: CryptoKey;
   publicKey: string;
@@ -71,14 +75,21 @@ export class Room {
   private room!: Awaited<ReturnType<typeof roomCrypto>>;
   private identity!: Awaited<ReturnType<typeof makeIdentity>>;
   private host: HostSnapshot | null = null;
-  private peers = new Map<string, Peer>();
+  private peers = new PeerMap<Peer>();
   private epoch = uid();
   private hostEpoch = "";
   private authenticatedEpoch = "";
   private clientKey: CryptoKey | null = null;
   private hostPublic = "";
-  private serial: Promise<unknown> = Promise.resolve();
-  private seenActions = new Map<string, number>();
+  private inbox = new ReceiveQueue();
+  private inbound = new RateLimit(200, 400);
+  private peerRate = new RateLimit(15, 30);
+  private helloRate = new RateLimit(10, 20);
+  private helloPeers = new RateLimit(1, 3);
+  private seenActions = new ExpiringMap<boolean>(
+    LIMITS.actionEntries,
+    LIMITS.actionMs,
+  );
   private timer: ReturnType<typeof setInterval> | null = null;
   private closed = false;
   private lastViewAt = 0;
@@ -204,11 +215,11 @@ export class Room {
     this.room = await roomCrypto(this.session.code);
     this.relay = new Relay(
       (topic, value) => {
-        this.serial = this.serial
-          .then(() => this.receive(topic, value))
-          .catch(() => {
-            /* Pacotes sem autenticação são ignorados. */
-          });
+        const key = topic.endsWith("/hello")
+          ? "hello"
+          : topic.split("/").at(-1)!;
+        if (!this.inbound.allow("room") || !this.peerRate.allow(key)) return;
+        this.inbox.enqueue(key, () => this.receive(topic, value));
       },
       (relays) => {
         this.update({ relays });
@@ -327,19 +338,38 @@ export class Room {
     if (this.closed) return;
     if (this.host) {
       if (topic.endsWith("/hello")) {
-        const hello = await unseal<Envelope>(
+        if (!validSealed(raw) || !this.helloRate.allow("room")) return;
+        const hello = await unseal<unknown>(
           this.room.key,
           raw as Sealed,
           topic,
         );
-        if (hello.kind !== "hello" || !/^[a-f0-9-]{36}$/.test(hello.id)) return;
+        if (
+          this.closed ||
+          !validHello(hello) ||
+          !this.helloPeers.allow(hello.id)
+        )
+          return;
+        this.prunePeers();
         const old = this.peers.get(hello.id);
+        const publicKey = JSON.stringify(hello.publicKey);
+        if (old?.publicKey === publicKey) {
+          old.lastSeen = Date.now();
+          return;
+        }
+        if (
+          !old &&
+          (this.peers.size >= LIMITS.peers ||
+            [...this.peers.values()].filter((p) => !p.auth).length >=
+              LIMITS.unauthenticatedPeers)
+        )
+          return;
         const key = await sharedKey(
           this.identity.pair.privateKey,
           hello.publicKey,
           this.session.code,
         );
-        const publicKey = JSON.stringify(hello.publicKey);
+        if (this.closed) return;
         this.peers.set(hello.id, {
           key,
           publicKey,
@@ -350,9 +380,11 @@ export class Room {
       }
       const id = topic.split("/").pop()!;
       const peer = this.peers.get(id);
-      const packet = raw as { epoch: string; sealed: Sealed };
+      if (!validPacket(raw)) return;
+      const packet = raw;
       if (!peer || packet.epoch !== this.epoch) return;
-      const message = await unseal<Request>(peer.key, packet.sealed, topic);
+      const message = await unseal<unknown>(peer.key, packet.sealed, topic);
+      if (this.closed || !validRequest(message)) return;
       peer.lastSeen = Date.now();
       if (message.kind === "login") {
         try {
@@ -435,7 +467,7 @@ export class Room {
               { playerId: peer.auth.playerId, isOwner: false },
               message.action,
             );
-            this.seenActions.set(message.id, Date.now());
+            this.seenActions.set(message.id, true);
             this.persist();
             this.broadcast();
             await this.sendView(id, message.id);
@@ -452,8 +484,13 @@ export class Room {
         } else if (message.kind === "ping") await this.sendView(id);
       }
     } else if (topic.endsWith("/info")) {
-      const notice = await unseal<Notice>(this.room.key, raw as Sealed, topic);
-      if (notice.version !== 1 || Math.abs(Date.now() - notice.at) > 60000)
+      if (!validSealed(raw)) return;
+      const notice = await unseal<unknown>(this.room.key, raw, topic);
+      if (
+        this.closed ||
+        !validNotice(notice) ||
+        Math.abs(Date.now() - notice.at) > 60000
+      )
         return;
       const fingerprint = JSON.stringify(notice.publicKey);
       if (
@@ -475,13 +512,25 @@ export class Room {
           notice.publicKey,
           this.session.code,
         );
+        if (this.closed) return;
         this.lastHelloAt = 0;
         await this.hello();
       } else if (this.current.connection !== "connected") await this.hello();
     } else {
-      const packet = raw as { epoch: string; sealed: Sealed };
+      if (!validPacket(raw)) return;
+      const packet = raw;
       if (!this.clientKey || packet.epoch !== this.hostEpoch) return;
-      const message = await unseal<Reply>(this.clientKey, packet.sealed, topic);
+      const message = await unseal<unknown>(
+        this.clientKey,
+        packet.sealed,
+        topic,
+      );
+      if (
+        this.closed ||
+        !validReply(message) ||
+        (message.kind === "view" && message.view.code !== this.session.code)
+      )
+        return;
       if (message.kind === "view") {
         const resuming =
           this.authenticatedEpoch !== this.hostEpoch ||
@@ -560,6 +609,19 @@ export class Room {
     this.deliver();
     for (const [id, peer] of this.peers) if (peer.auth) void this.sendView(id);
   }
+  private prunePeers() {
+    this.peers.prune();
+  }
+
+  diagnostics() {
+    return {
+      queued: this.inbox.size,
+      dropped: this.inbox.dropped,
+      peers: this.peers.size,
+      actions: this.seenActions.size,
+      rateKeys: this.peerRate.size,
+    };
+  }
   private tick() {
     if (this.closed) return;
     if (this.host) {
@@ -583,9 +645,8 @@ export class Room {
         for (const [id, peer] of this.peers)
           if (peer.auth && Date.now() - peer.lastSeen < 45000)
             void this.sendView(id);
-      if (this.seenActions.size > 1000)
-        for (const [id, at] of this.seenActions)
-          if (Date.now() - at > 300000) this.seenActions.delete(id);
+      this.seenActions.prune();
+      this.prunePeers();
     } else {
       if (this.lastViewAt && Date.now() - this.lastViewAt > 18000)
         this.update({
@@ -656,6 +717,13 @@ export class Room {
     this.closed = true;
     if (this.timer) clearInterval(this.timer);
     this.relay?.close();
+    this.inbox.close();
+    this.peers.clear();
+    this.seenActions.clear();
+    this.inbound.clear();
+    this.peerRate.clear();
+    this.helloRate.clear();
+    this.helloPeers.clear();
     this.releaseHostLock?.();
     this.releaseHostLock = null;
     document.removeEventListener("visibilitychange", this.onVisibility);
