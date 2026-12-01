@@ -242,8 +242,16 @@ it("limita peers e negociações preliminares e permite retomar após expiraçã
   for (let i = 0; i < 1000; i++)
     peers.set(String(i), { auth: null, lastSeen: now });
   expect(peers.size).toBe(LIMITS.unauthenticatedPeers);
+  peers.set("authenticated", { auth: {}, lastSeen: now });
+  peers.set("authenticated", { auth: null, lastSeen: now });
+  expect([...peers.values()].filter((p) => !p.auth)).toHaveLength(
+    LIMITS.unauthenticatedPeers,
+  );
+  expect(peers.get("authenticated")?.auth).not.toBeNull();
   now = LIMITS.unauthenticatedMs;
   peers.prune();
+  expect(peers.size).toBe(1);
+  peers.delete("authenticated");
   expect(peers.size).toBe(0);
   for (let i = 0; i < 1000; i++)
     peers.set(String(i), { auth: {}, lastSeen: now });

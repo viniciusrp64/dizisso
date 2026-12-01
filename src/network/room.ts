@@ -381,8 +381,8 @@ export class Room {
           return;
         }
         if (
-          !old &&
-          (this.peers.size >= LIMITS.peers ||
+          (!old && this.peers.size >= LIMITS.peers) ||
+          ((!old || old.auth) &&
             [...this.peers.values()].filter((p) => !p.auth).length >=
               LIMITS.unauthenticatedPeers)
         )

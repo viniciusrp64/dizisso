@@ -182,11 +182,11 @@ export class PeerMap<T extends { auth: unknown; lastSeen: number }> extends Map<
   override set(key: string, peer: T): this {
     this.prune();
     if (
-      !this.has(key) &&
-      (this.size >= LIMITS.peers ||
-        (!peer.auth &&
-          [...this.values()].filter((p) => !p.auth).length >=
-            LIMITS.unauthenticatedPeers))
+      (!this.has(key) && this.size >= LIMITS.peers) ||
+      (!peer.auth &&
+        (!this.has(key) || this.get(key)?.auth) &&
+        [...this.values()].filter((p) => !p.auth).length >=
+          LIMITS.unauthenticatedPeers)
     )
       return this;
     return super.set(key, peer);
