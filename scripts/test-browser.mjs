@@ -269,6 +269,12 @@ try {
       .getByRole("button", { name: "Criar sala e convidar" })
       .click();
     await expect(otherTab.getByTestId("lobby-player")).toHaveCount(1);
+    const waitingTab = await privacy.context().newPage();
+    waitingTab.on("pageerror", (error) => results.errors.push(error.message));
+    await waitingTab.goto(url());
+    await expect(
+      waitingTab.getByRole("button", { name: /Sua história continua/ }),
+    ).toBeVisible();
     await privacy
       .getByRole("button", { name: "Apagar dados deste aparelho", exact: true })
       .click();
@@ -296,6 +302,10 @@ try {
     await expect(otherTab.locator(".connection-banner")).toHaveText(
       "Os dados do jogo foram apagados em outra aba. Volte ao início para criar outra sala.",
     );
+    await expect(
+      waitingTab.getByRole("button", { name: /Sua história continua/ }),
+    ).toHaveCount(0);
+    await expect(waitingTab.getByLabel("Seu nome")).toHaveValue("");
     await new Promise((resolve) => setTimeout(resolve, 300));
     expect(
       await privacy.evaluate(() =>

@@ -136,6 +136,16 @@ export default function App() {
   const [saved, setSaved] = useState<Session | null>(() => readSession());
   const [room, setRoom] = useState<Room | null>(null);
   const roomRef = useRef<Room | null>(null);
+  useEffect(() => {
+    const erased = (event: StorageEvent) => {
+      if (event.key !== "dizisso.erase.v1" || !event.newValue) return;
+      setSaved(null);
+      // A home tab must not keep a cached resume token/name after another tab erased it.
+      if (!roomRef.current) location.replace(location.pathname);
+    };
+    window.addEventListener("storage", erased);
+    return () => window.removeEventListener("storage", erased);
+  }, []);
   const [state, setState] = useState<RoomUpdate>(initialState);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
