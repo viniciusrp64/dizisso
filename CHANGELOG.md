@@ -6,6 +6,8 @@ Mudanças relevantes do Dizisso serão registradas aqui. O projeto utiliza numer
 
 ### Segurança
 
+- Convites vinculados à identidade do organizador, desafios frescos na negociação e proteção contra replay no protocolo v2; código/snapshots preservados, recarga de todos os aparelhos necessária (#16).
+
 - Limites de payloads, filas, negociações, deduplicação e publicação MQTT, com validação de mensagens e recuperação após tráfego inválido (#15).
 
 ### Manutenção

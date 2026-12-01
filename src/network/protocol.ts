@@ -1,12 +1,24 @@
 import type { Action, View } from "../engine/types";
 import { COLORS } from "../engine/types";
 import type { Sealed } from "./crypto";
-export type Envelope = { kind: "hello"; id: string; publicKey: JsonWebKey };
+export type Envelope = {
+  kind: "hello";
+  id: string;
+  publicKey: JsonWebKey;
+  epoch: string;
+  nonce: string;
+};
+export type Welcome = {
+  kind: "welcome";
+  epoch: string;
+  nonce: string;
+  sealed: Sealed;
+};
 export type Notice = {
   publicKey: JsonWebKey;
   epoch: string;
   at: number;
-  version: 1;
+  version: 2;
 };
 export type Request =
   | { kind: "login"; token: string; role: "player" | "screen"; name: string }
@@ -84,18 +96,34 @@ export function validSealed(v: unknown): v is Sealed {
 }
 export function validPacket(
   v: unknown,
-): v is { epoch: string; sealed: Sealed } {
-  return object(v) && uuid(v.epoch) && validSealed(v.sealed);
+): v is { epoch: string; sequence: number; sealed: Sealed } {
+  return (
+    object(v) && uuid(v.epoch) && int(v.sequence, 1) && validSealed(v.sealed)
+  );
+}
+export function validWelcome(v: unknown): v is Welcome {
+  return (
+    object(v) &&
+    v.kind === "welcome" &&
+    uuid(v.epoch) &&
+    uuid(v.nonce) &&
+    validSealed(v.sealed)
+  );
 }
 export function validHello(v: unknown): v is Envelope {
   return (
-    object(v) && v.kind === "hello" && uuid(v.id) && validPublicKey(v.publicKey)
+    object(v) &&
+    v.kind === "hello" &&
+    uuid(v.id) &&
+    uuid(v.epoch) &&
+    uuid(v.nonce) &&
+    validPublicKey(v.publicKey)
   );
 }
 export function validNotice(v: unknown): v is Notice {
   return (
     object(v) &&
-    v.version === 1 &&
+    v.version === 2 &&
     uuid(v.epoch) &&
     int(v.at) &&
     validPublicKey(v.publicKey)

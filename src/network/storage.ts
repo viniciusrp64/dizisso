@@ -20,6 +20,7 @@ export type Session = {
   token: string;
   name: string;
   clientId: string;
+  hostFingerprint?: string;
 };
 const SESSION = "session.v1";
 export const hostKey = (code: string) => `dizisso.host.v1.${code}`;

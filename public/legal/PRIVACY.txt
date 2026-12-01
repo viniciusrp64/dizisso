@@ -1,6 +1,6 @@
 # Privacidade do Dizisso
 
-Atualizado em 28/11/2026. Responsável pelo projeto pessoal: [Vinicius](https://github.com/viniciusrp64).
+Atualizado em 01/12/2026. Responsável pelo projeto pessoal: [Vinicius](https://github.com/viniciusrp64).
 
 ## Em linguagem simples
 
@@ -10,7 +10,7 @@ O apelido escolhido, pistas, jogadas e pontuação são dados da partida e são 
 
 ## O que fica no aparelho
 
-O `localStorage` guarda sua sessão (apelido, código da sala, identificadores e token de retomada), preferências de som/tela e, no organizador, o estado completo da partida, mãos, votos e chaves criptográficas exportadas para retomada. Esses dados não são um cofre criptografado em repouso: pessoas ou programas com acesso ao perfil do navegador podem lê-los.
+O `localStorage` guarda sua sessão (apelido, código da sala, identificadores, identificação da chave do organizador e token de retomada), preferências de som/tela e, no organizador, o estado completo da partida, mãos, votos e chaves criptográficas exportadas para retomada. Esses dados não são um cofre criptografado em repouso: pessoas ou programas com acesso ao perfil do navegador podem lê-los.
 
 A saída comum pode guardar o lugar para retomar. Os snapshots locais não têm expiração automática. Para apagar esses dados, use a opção do navegador de excluir os dados deste site; isso também remove sessões antigas e cópias de compatibilidade. A remoção apaga o que está no seu aparelho, não eventuais cópias ou capturas feitas por outros participantes ou registros dos provedores. Limpar os dados do organizador impede recuperar aquela sala.
 
@@ -30,6 +30,8 @@ O som opcional usa Web Audio, e a leitura dos movimentos na central usa a sínte
 ## Limites da proteção
 
 TLS protege os canais de transporte. O aplicativo usa AES-GCM e canais individuais negociados com ECDH/HKDF; o código da sala participa da descoberta via PBKDF2. O host recebe o estado completo. Conhecer o convite permite tentar entrar como participante ou tela central conforme as regras da sala. Criptografia não garante anonimato, proteção contra o próprio host, contra aparelho comprometido ou auditoria independente de segurança.
+
+Links e QR incluem a identificação SHA-256 da chave do organizador no fragmento da URL, sem envio desse fragmento ao servidor HTTP. A identificação é persistida na sessão após confirmação criptográfica; uma identidade diferente é recusada. Entradas somente pelo código e sessões antigas sem identificação usam confiança no primeiro contato e não comprovam externamente quem deveria ser o organizador. Veja o [modelo de confiança](docs/IDENTIDADE.md).
 
 A disponibilidade depende da internet, do organizador e dos relays. O projeto não oferece SLA. Relatos de segurança devem seguir [SECURITY.md](SECURITY.md), sem divulgar tokens, snapshots ou dados de jogadores em público.
 

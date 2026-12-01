@@ -201,6 +201,7 @@ export default function App() {
       const url = new URL(location.href);
       url.searchParams.delete("sala");
       url.searchParams.delete("screen");
+      url.hash = "";
       history.replaceState(null, "", url.href);
     } catch (e) {
       setError(
@@ -314,7 +315,19 @@ export default function App() {
             setError("O código da sala tem 8 caracteres.");
             return;
           }
-          void attach(() => Room.join(code, name, asScreen, setState));
+          const pin =
+            code === rawCode
+              ? new URLSearchParams(location.hash.slice(1)).get("host")
+              : null;
+          if (pin !== null && !/^[a-f0-9]{64}$/.test(pin)) {
+            setError(
+              "O convite está incompleto. Peça outro link ao organizador.",
+            );
+            return;
+          }
+          void attach(() =>
+            Room.join(code, name, asScreen, setState, pin ?? undefined),
+          );
         }}
         onResume={() => {
           if (saved) void attach(() => Room.resume(saved, setState));
@@ -343,7 +356,15 @@ export default function App() {
         </a>
         <button
           className="room-code"
-          onClick={() => copy(invitation(room.session.code))}
+          onClick={() =>
+            copy(
+              invitation(
+                room.session.code,
+                false,
+                room.session.hostFingerprint,
+              ),
+            )
+          }
           aria-label="Copiar convite da sala"
         >
           <span>SALA</span>
@@ -421,6 +442,7 @@ export default function App() {
               online={state.connection === "connected"}
               pending={state.pending}
               onRules={() => setRules(true)}
+              hostFingerprint={room.session.hostFingerprint}
             />
           ) : showFinal ? (
             <Podium view={view} send={send} now={now} />
@@ -613,14 +635,34 @@ export default function App() {
                 className={`switch-indicator ${sound.enabled ? "on" : ""}`}
               />
             </button>
-            <button onClick={() => copy(invitation(room.session.code))}>
+            <button
+              onClick={() =>
+                copy(
+                  invitation(
+                    room.session.code,
+                    false,
+                    room.session.hostFingerprint,
+                  ),
+                )
+              }
+            >
               <Icon name="copy" />
               <span>
                 <b>Convidar a turma</b>
                 <small>Copiar o link desta sala.</small>
               </span>
             </button>
-            <button onClick={() => copy(invitation(room.session.code, true))}>
+            <button
+              onClick={() =>
+                copy(
+                  invitation(
+                    room.session.code,
+                    true,
+                    room.session.hostFingerprint,
+                  ),
+                )
+              }
+            >
               <Icon name="expand" />
               <span>
                 <b>Link para uma TV</b>

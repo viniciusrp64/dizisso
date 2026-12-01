@@ -37,7 +37,7 @@ Testes locais iniciam dois brokers isolados e um servidor estático em `127.0.0.
 
 ## Compatibilidade e marca
 
-Os identificadores de protocolo e a trava de organizador mantêm o namespace técnico original, `entrelinhas`, para preservar os códigos e o protocolo de salas existentes. Esse identificador fica isolado em `network/compat.ts`; não é a marca apresentada ao jogador. Na primeira abertura do Dizisso na mesma origem, dados locais são copiados uma vez para chaves `dizisso.*`, sem sobrescrever dados novos. A marca de migração evita ressuscitar uma sessão antiga depois da saída. Limpar todos os dados do site apaga também as cópias antigas.
+Os identificadores de protocolo e a trava de organizador mantêm o namespace técnico original, `entrelinhas`, para preservar códigos e dados locais. A rede atual usa v2: todos os aparelhos precisam recarregar; não há downgrade automático para v1. Esse identificador fica isolado em `network/compat.ts`; não é a marca apresentada ao jogador. Na primeira abertura do Dizisso na mesma origem, dados locais são copiados uma vez para chaves `dizisso.*`, sem sobrescrever dados novos. A marca de migração evita ressuscitar uma sessão antiga depois da saída. Limpar todos os dados do site apaga também as cópias antigas.
 
 A hospedagem de arquivos é GitHub Pages, enquanto a autoridade da partida é o navegador organizador. Relays são infraestrutura externa de transporte, não um banco de partidas operado pelo responsável. Veja [PRIVACY.md](../PRIVACY.md).
 
@@ -50,3 +50,7 @@ Se a migração não terminar por falta de espaço, a leitura pode usar os dados
 ## Limites de recursos
 
 Mensagens, filas, negociações, deduplicação e publicações em voo têm tetos e expiração. Excesso pode ser descartado e recuperado por retransmissão/sincronização. Os valores e limites das garantias estão em [LIMITES-REDE.md](LIMITES-REDE.md).
+
+## Identidade e versão de rede
+
+Convites/QR vinculam a chave do host, e a sessão preserva essa identificação. Negociação com desafios frescos e mensagens ligadas à época/tópico/contador impedem aceitar pacotes de canais anteriores. O modo só código usa confiança no primeiro contato. Veja [IDENTIDADE.md](IDENTIDADE.md) para garantias, compatibilidade e limites.

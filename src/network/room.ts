@@ -9,6 +9,7 @@ import {
 import type { Action, Actor, Phase, View } from "../engine/types";
 import {
   generateCode,
+  fingerprint,
   makeIdentity,
   roomCrypto,
   seal,
@@ -18,6 +19,7 @@ import {
   type Sealed,
 } from "./crypto";
 import { Relay, type RelayStatus } from "./relay";
+import { Channel, handshakeContext, welcomeContext } from "./channel";
 import {
   type Auth,
   type HostSnapshot,
@@ -50,13 +52,19 @@ import {
   validNotice,
   validRequest,
   validReply,
+  validWelcome,
+  object,
+  uuid,
   type Envelope,
   type Notice,
   type Request,
   type Reply,
+  type Welcome,
 } from "./protocol";
 type Peer = {
-  key: CryptoKey;
+  channel: Channel;
+  nonce: string;
+  welcome: Welcome;
   publicKey: string;
   auth: Auth | null;
   lastSeen: number;
@@ -79,8 +87,15 @@ export class Room {
   private epoch = uid();
   private hostEpoch = "";
   private authenticatedEpoch = "";
-  private clientKey: CryptoKey | null = null;
-  private hostPublic = "";
+  private channel: Channel | null = null;
+  private handshake: {
+    epoch: string;
+    nonce: string;
+    pin: string;
+    publicKey: JsonWebKey;
+    key: CryptoKey;
+    at: number;
+  } | null = null;
   private inbox = new ReceiveQueue();
   private inbound = new RateLimit(200, 400);
   private peerRate = new RateLimit(15, 30);
@@ -128,6 +143,9 @@ export class Room {
       listener,
     );
     room.identity = await makeIdentity();
+    room.session.hostFingerprint = await fingerprint(
+      room.identity.saved.publicKey,
+    );
     let state = createGame(code, cardIds);
     if (ownerId) state = addPlayer(state, ownerId, name);
     room.host = {
@@ -147,6 +165,7 @@ export class Room {
     name: string,
     screen: boolean,
     listener: (value: RoomUpdate) => void,
+    hostFingerprint?: string,
   ) {
     const room = new Room(
       {
@@ -156,6 +175,7 @@ export class Room {
         token: "",
         name,
         clientId: uid(),
+        hostFingerprint,
       },
       listener,
     );
@@ -173,6 +193,10 @@ export class Room {
           "A sala salva não está mais neste aparelho. Crie outra partida.",
         );
       room.identity = await makeIdentity(room.host.identity);
+      const pin = await fingerprint(room.identity.saved.publicKey);
+      if (session.hostFingerprint && session.hostFingerprint !== pin)
+        throw new Error("A identidade salva da sala mudou. Crie outra sala.");
+      room.session.hostFingerprint = pin;
     } else room.identity = await makeIdentity();
     await room.initialize();
     return room;
@@ -282,7 +306,7 @@ export class Room {
   private async announce() {
     if (!this.host || this.closed) return;
     const notice: Notice = {
-      version: 1,
+      version: 2,
       publicKey: this.identity.saved.publicKey,
       epoch: this.epoch,
       at: Date.now(),
@@ -294,45 +318,39 @@ export class Room {
     );
   }
   private async hello() {
-    if (this.host || !this.hostEpoch || Date.now() - this.lastHelloAt < 1800)
+    if (this.host || !this.handshake || Date.now() - this.lastHelloAt < 1800)
       return;
     this.lastHelloAt = Date.now();
     const value: Envelope = {
       kind: "hello",
       id: this.session.clientId,
       publicKey: this.identity.saved.publicKey,
+      epoch: this.handshake.epoch,
+      nonce: this.handshake.nonce,
     };
     this.relay.publish(
       `${this.room.topic}/hello`,
       await seal(this.room.key, value, `${this.room.topic}/hello`),
     );
-    // A pequena espera deixa o host concluir a chave ECDH; retransmissão de login é idempotente.
-    setTimeout(() => {
-      if (!this.closed)
-        void this.sendRequest({
-          kind: "login",
-          token: this.session.token,
-          role: this.session.role === "screen" ? "screen" : "player",
-          name: this.session.name,
-        });
-    }, 200);
+  }
+  private async login() {
+    await this.sendRequest({
+      kind: "login",
+      token: this.session.token,
+      role: this.session.role === "screen" ? "screen" : "player",
+      name: this.session.name,
+    });
   }
   private async sendRequest(request: Request) {
-    if (!this.clientKey || this.closed) return;
+    if (!this.channel || this.closed) return;
     const topic = `${this.room.topic}/up/${this.session.clientId}`;
-    this.relay.publish(topic, {
-      epoch: this.hostEpoch,
-      sealed: await seal(this.clientKey, request, topic),
-    });
+    this.relay.publish(topic, await this.channel.seal(topic, request));
   }
   private async reply(id: string, reply: Reply) {
     const peer = this.peers.get(id);
     if (!peer || this.closed) return;
     const topic = `${this.room.topic}/down/${id}`;
-    this.relay.publish(topic, {
-      epoch: this.epoch,
-      sealed: await seal(peer.key, reply, topic),
-    });
+    this.relay.publish(topic, await peer.channel.seal(topic, reply));
   }
   private async receive(topic: string, raw: unknown) {
     if (this.closed) return;
@@ -347,14 +365,19 @@ export class Room {
         if (
           this.closed ||
           !validHello(hello) ||
+          hello.epoch !== this.epoch ||
           !this.helloPeers.allow(hello.id)
         )
           return;
         this.prunePeers();
         const old = this.peers.get(hello.id);
         const publicKey = JSON.stringify(hello.publicKey);
-        if (old?.publicKey === publicKey) {
+        if (old?.publicKey === publicKey && old.nonce === hello.nonce) {
           old.lastSeen = Date.now();
+          this.relay.publish(
+            `${this.room.topic}/down/${hello.id}`,
+            old.welcome,
+          );
           return;
         }
         if (
@@ -368,14 +391,36 @@ export class Room {
           this.identity.pair.privateKey,
           hello.publicKey,
           this.session.code,
+          handshakeContext(this.epoch, hello.nonce),
+        );
+        const challenge = uid();
+        const down = `${this.room.topic}/down/${hello.id}`;
+        const welcome: Welcome = {
+          kind: "welcome",
+          epoch: this.epoch,
+          nonce: hello.nonce,
+          sealed: await seal(
+            key,
+            { challenge },
+            welcomeContext(down, this.epoch, hello.nonce),
+          ),
+        };
+        const channelKey = await sharedKey(
+          this.identity.pair.privateKey,
+          hello.publicKey,
+          this.session.code,
+          handshakeContext(this.epoch, hello.nonce, challenge),
         );
         if (this.closed) return;
         this.peers.set(hello.id, {
-          key,
+          channel: new Channel(channelKey, this.epoch, hello.nonce),
+          nonce: hello.nonce,
+          welcome,
           publicKey,
-          auth: old?.publicKey === publicKey ? old.auth : null,
+          auth: null,
           lastSeen: Date.now(),
         });
+        this.relay.publish(down, welcome);
         return;
       }
       const id = topic.split("/").pop()!;
@@ -383,7 +428,7 @@ export class Room {
       if (!validPacket(raw)) return;
       const packet = raw;
       if (!peer || packet.epoch !== this.epoch) return;
-      const message = await unseal<unknown>(peer.key, packet.sealed, topic);
+      const message = await peer.channel.open(topic, packet);
       if (this.closed || !validRequest(message)) return;
       peer.lastSeen = Date.now();
       if (message.kind === "login") {
@@ -398,6 +443,10 @@ export class Room {
                 "Este lugar já está em uso. Entre novamente pela tela inicial.",
               );
           } else {
+            if (message.token)
+              throw new Error(
+                "A sessão não pertence a este aparelho. Entre com um novo convite.",
+              );
             if (!["player", "screen"].includes(message.role))
               throw new Error("Entrada inválida.");
             if (
@@ -492,39 +541,87 @@ export class Room {
         Math.abs(Date.now() - notice.at) > 60000
       )
         return;
-      const fingerprint = JSON.stringify(notice.publicKey);
+      const pin = await fingerprint(notice.publicKey);
+      if (this.closed) return;
       if (
-        !this.clientKey ||
-        notice.epoch !== this.hostEpoch ||
-        fingerprint !== this.hostPublic
+        this.session.hostFingerprint &&
+        pin !== this.session.hostFingerprint
       ) {
+        if (!this.current.view)
+          this.update({
+            message:
+              "A identidade do organizador difere do convite salvo. Peça um novo convite diretamente a ele.",
+          });
+        return;
+      }
+      const needsHandshake =
+        !this.channel ||
+        notice.epoch !== this.hostEpoch ||
+        (this.current.connection === "reconnecting" &&
+          Date.now() - this.lastViewAt > 18000);
+      if (needsHandshake) {
+        // Announcements are candidates, never authority changes. Keep the live
+        // channel until a fresh nonce receives proof of the pinned private key.
+        if (!this.handshake || Date.now() - this.handshake.at > 10000) {
+          const nonce = uid();
+          const key = await sharedKey(
+            this.identity.pair.privateKey,
+            notice.publicKey,
+            this.session.code,
+            handshakeContext(notice.epoch, nonce),
+          );
+          if (this.closed) return;
+          this.handshake = {
+            epoch: notice.epoch,
+            nonce,
+            pin,
+            publicKey: notice.publicKey,
+            key,
+            at: Date.now(),
+          };
+          this.lastHelloAt = 0;
+        }
+        await this.hello();
+      } else if (this.current.connection !== "connected") await this.login();
+    } else {
+      if (validWelcome(raw)) {
+        const pending = this.handshake;
+        if (
+          !pending ||
+          raw.epoch !== pending.epoch ||
+          raw.nonce !== pending.nonce
+        )
+          return;
+        const proof = await unseal<unknown>(
+          pending.key,
+          raw.sealed,
+          welcomeContext(topic, pending.epoch, pending.nonce),
+        );
+        if (!object(proof) || !uuid(proof.challenge)) return;
+        const key = await sharedKey(
+          this.identity.pair.privateKey,
+          pending.publicKey,
+          this.session.code,
+          handshakeContext(pending.epoch, pending.nonce, proof.challenge),
+        );
+        if (this.closed || this.handshake !== pending) return;
+        this.channel = new Channel(key, pending.epoch, pending.nonce);
+        this.hostEpoch = pending.epoch;
+        this.session.hostFingerprint = pending.pin;
+        this.handshake = null;
         this.authenticatedEpoch = "";
+        saveSession(this.session);
         this.update({
           connection: this.current.view ? "reconnecting" : "connecting",
           message: this.current.view
             ? "Retomando a sala com o organizador…"
             : "Entrando na sala…",
         });
-        this.hostEpoch = notice.epoch;
-        this.hostPublic = fingerprint;
-        this.clientKey = await sharedKey(
-          this.identity.pair.privateKey,
-          notice.publicKey,
-          this.session.code,
-        );
-        if (this.closed) return;
-        this.lastHelloAt = 0;
-        await this.hello();
-      } else if (this.current.connection !== "connected") await this.hello();
-    } else {
-      if (!validPacket(raw)) return;
-      const packet = raw;
-      if (!this.clientKey || packet.epoch !== this.hostEpoch) return;
-      const message = await unseal<unknown>(
-        this.clientKey,
-        packet.sealed,
-        topic,
-      );
+        await this.login();
+        return;
+      }
+      if (!this.channel || !validPacket(raw)) return;
+      const message = await this.channel.open(topic, raw);
       if (
         this.closed ||
         !validReply(message) ||
@@ -538,7 +635,6 @@ export class Room {
         this.authenticatedEpoch = this.hostEpoch;
         if (message.ack === this.pendingAction?.id) this.pendingAction = null;
         if (
-          !resuming &&
           this.current.view &&
           message.view.revision < this.current.view.revision
         ) {
@@ -718,6 +814,8 @@ export class Room {
     if (this.timer) clearInterval(this.timer);
     this.relay?.close();
     this.inbox.close();
+    this.handshake = null;
+    this.channel = null;
     this.peers.clear();
     this.seenActions.clear();
     this.inbound.clear();

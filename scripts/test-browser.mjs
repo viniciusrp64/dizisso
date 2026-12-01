@@ -310,10 +310,15 @@ try {
       () => JSON.parse(localStorage.getItem("dizisso.session.v1")).code,
     );
     const phones = [host];
+    const hostPin = await host.evaluate(
+      () =>
+        JSON.parse(localStorage.getItem("dizisso.session.v1")).hostFingerprint,
+    );
+    expect(hostPin).toMatch(/^[a-f0-9]{64}$/);
     for (let i = 1; i < count; i++) {
       const p = await page(i % 2 ? 360 : 390, i % 2 ? 740 : 844);
       phones.push(p);
-      await p.goto(url(code));
+      await p.goto(`${url(code)}${i === 1 ? `#host=${hostPin}` : ""}`);
       await p.getByLabel("Seu nome").fill(`Pessoa ${i + 1}`);
       await p
         .getByRole("button", { name: "Entrar na sala", exact: true })
@@ -323,6 +328,13 @@ try {
         "connected",
         { timeout: 20000 },
       );
+      expect(
+        await p.evaluate(
+          () =>
+            JSON.parse(localStorage.getItem("dizisso.session.v1"))
+              .hostFingerprint,
+        ),
+      ).toBe(hostPin);
     }
     await expect(host.getByTestId("lobby-player")).toHaveCount(count);
     await noOverflow(host, `lobby ${count}`);
@@ -364,13 +376,13 @@ try {
       // Synthetic invalid traffic is sent ONLY to the disposable local broker.
       const digest = await crypto.subtle.digest(
         "SHA-256",
-        new TextEncoder().encode(`entrelinhas-v1/${code}`),
+        new TextEncoder().encode(`entrelinhas-v2/${code}`),
       );
       const hash = Array.from(new Uint8Array(digest))
         .map((n) => n.toString(16).padStart(2, "0"))
         .join("")
         .slice(0, 40);
-      const topic = `entrelinhas/v1/${hash}/hello`;
+      const topic = `entrelinhas/v2/${hash}/hello`;
       await Promise.all(
         Array.from(
           { length: 500 },

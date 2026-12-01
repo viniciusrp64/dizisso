@@ -1,4 +1,5 @@
-// Stable protocol identifiers preserve existing invitations and encrypted rooms.
+// Stable namespace preserves code derivation conventions and local migration.
+// The network version is separate and may require all clients to reload.
 // This is the sole legacy brand retained in application code; never render it.
 export const WIRE_NAMESPACE = "entrelinhas";
 
