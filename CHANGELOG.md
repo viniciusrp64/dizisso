@@ -4,6 +4,10 @@ Mudanças relevantes do Dizisso serão registradas aqui. O projeto utiliza numer
 
 ## Não publicado
 
+### Corrigido
+
+- Cliques e toques no espaçamento interno dos modais não os fecham mais; o fundo externo, Escape e o botão de fechar continuam funcionando (#41).
+
 ### Segurança
 
 - CSP no build publicado, com origens de recursos/conexões restritas e configuração de relays validada; testes de bloqueio e de violações inesperadas (#19).

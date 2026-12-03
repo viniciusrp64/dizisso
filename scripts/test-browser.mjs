@@ -1,4 +1,5 @@
 import { chromium, expect } from "@playwright/test";
+import { checkModalDismissal } from "./test-modal.mjs";
 import { Aedes } from "aedes";
 import { WebSocketServer, createWebSocketStream } from "ws";
 import { createServer } from "node:http";
@@ -395,6 +396,8 @@ try {
     results.network.localEraseVerified = true;
     await privacy.context().close();
   }
+  await checkModalDismissal(browser, url());
+  results.modalDismissalVerified = true;
   const visual = await page(1440, 1000);
   await visual.goto(url());
   await expect(
