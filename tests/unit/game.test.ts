@@ -124,6 +124,36 @@ describe("Regras e privacidade", () => {
       }),
     ).toThrow();
   });
+  it.each([
+    ["vazia", ""],
+    ["só com espaços", "  \t\n "],
+    ["que não é texto", 42],
+  ])("não aceita pista %s", (_caso, clue) => {
+    const state = game();
+    const narrator = state.players[state.narratorIndex];
+    expect(() =>
+      act(state, actor(narrator.id), {
+        type: "clue",
+        cardId: narrator.hand[0],
+        clue,
+      } as never),
+    ).toThrow(RuleError);
+  });
+  it.each([
+    ["mantém", "a".repeat(119) + "b"],
+    ["trunca", "a".repeat(119) + "bc"],
+  ])("%s a pista em até 120 caracteres", (_caso, clue) => {
+    const state = game();
+    const narrator = state.players[state.narratorIndex];
+    const next = act(state, actor(narrator.id), {
+      type: "clue",
+      cardId: narrator.hand[0],
+      clue,
+    });
+
+    expect(next.clue).toBe("a".repeat(119) + "b");
+    expect(next.phase).toBe("submit");
+  });
   it("não expõe mãos alheias, autoria ou votos antes da revelação", () => {
     let state = readyToVote();
     const me = state.players[1];
