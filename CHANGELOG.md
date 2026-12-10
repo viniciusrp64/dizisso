@@ -27,6 +27,10 @@ Mudanças relevantes do Dizisso serão registradas aqui. O projeto utiliza numer
 - Estrutura de governança para contribuições: código de conduta, formulários de issues e modelo de pull request.
 - Documentação preparada para contribuições externas.
 
+### Experiência de uso
+
+- Avisos consecutivos não somem antes da hora; o aviso de cópia manual também desaparece (#40).
+
 ## 1.0.0 — versão inicial (versão declarada no package.json)
 
 ### Adicionado

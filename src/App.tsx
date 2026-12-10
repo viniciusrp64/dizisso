@@ -155,7 +155,15 @@ export default function App() {
   const [boardOpen, setBoardOpen] = useState(false);
   const [zoom, setZoom] = useState<number | null>(null);
   const [screen, setScreen] = useState(false);
-  const [toast, setToast] = useState("");
+  const [toast, setToast] = useState<{
+    message: string;
+    duration: number;
+  } | null>(null);
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), toast.duration);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
   const [leaving, setLeaving] = useState(false);
   const [confirmAction, setConfirmAction] = useState<Action | null>(null);
   const wakeLock = useRef<WakeLock | null>(null);
@@ -172,9 +180,8 @@ export default function App() {
     sound.prime();
     roomRef.current?.send(action);
   };
-  const notify = (message: string) => {
-    setToast(message);
-    setTimeout(() => setToast(""), 3500);
+  const notify = (message: string, duration = 3500) => {
+    setToast({ message, duration });
   };
   const copy = async (text: string) => {
     try {
@@ -185,7 +192,7 @@ export default function App() {
           : "Código copiado!",
       );
     } catch {
-      setToast(`Copie: ${text}`);
+      notify(`Copie: ${text}`, 8000);
     }
   };
   const attach = async (factory: () => Promise<Room>) => {
@@ -920,7 +927,7 @@ export default function App() {
       )}
       {toast && (
         <div className="toast" role="status">
-          {toast}
+          {toast.message}
         </div>
       )}
     </main>

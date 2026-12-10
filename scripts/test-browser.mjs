@@ -231,6 +231,58 @@ try {
     return p;
   };
   if (!live) {
+    const toastPage = await page();
+    await toastPage.addInitScript(() => {
+      window.fixtureClipboard = { count: 0, fail: false };
+      Object.defineProperty(navigator, "clipboard", {
+        value: {
+          async writeText() {
+            window.fixtureClipboard.count++;
+            if (window.fixtureClipboard.fail)
+              throw new Error("Cópia bloqueada");
+          },
+        },
+      });
+    });
+    await toastPage.goto(url());
+    await toastPage.getByLabel("Seu nome").fill("Teste de avisos");
+    await toastPage
+      .getByRole("button", { name: "Criar sala e convidar" })
+      .click();
+    await expect(toastPage.getByTestId("lobby-player")).toHaveCount(1);
+    await toastPage.clock.install();
+    const copyInvite = toastPage.getByRole("button", {
+      name: "Copiar convite da sala",
+    });
+    const toast = toastPage.locator(".toast[role=status]");
+
+    await copyInvite.click();
+    await expect(toast).toContainText("Convite copiado");
+    await toastPage.clock.fastForward(3000);
+    await copyInvite.click();
+    await expect
+      .poll(() => toastPage.evaluate(() => window.fixtureClipboard.count))
+      .toBe(2);
+    await toastPage.clock.fastForward(600);
+    await expect(toast).toContainText("Convite copiado", { timeout: 1000 });
+    await toastPage.clock.fastForward(3000);
+    await expect(toast).toHaveCount(0);
+
+    await toastPage.evaluate(() => {
+      window.fixtureClipboard.fail = true;
+    });
+    await copyInvite.click();
+    await expect(toast).toContainText("Copie:");
+    await toastPage.clock.fastForward(4000);
+    await expect(toast).toContainText("Copie:");
+    await toastPage.clock.fastForward(4100);
+    await expect(toast).toHaveCount(0);
+    results.scenarios.push(
+      "Avisos: novo prazo ao copiar novamente e expiração da cópia manual",
+    );
+    await toastPage.context().close();
+  }
+  if (!live) {
     const policy = await page(390, 844, true);
     const address = new URL(url());
     address.searchParams.set("policy", "production");
