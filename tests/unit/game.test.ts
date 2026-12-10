@@ -276,6 +276,31 @@ describe("Pontuação e apresentação", () => {
     ).toBe(true);
     conserved(state);
   });
+  it("permite revanche após a revelação e preserva quem está desconectado", () => {
+    let state = readyToVote();
+    state.players.forEach((p) => (p.score = 29));
+    const narrator = state.players[state.narratorIndex].id;
+    const correct = state.table.find((c) => c.ownerId === narrator)!.slot;
+    for (const p of state.players.filter((p) => p.id !== narrator))
+      state = act(state, actor(p.id), { type: "vote", slot: correct }, 10000);
+
+    expect(state.phase).toBe("reveal");
+    const { endsAt, winners } = state.result!;
+    expect(winners).not.toHaveLength(0);
+    state = setConnected(state, "p2", false);
+    expect(() => act(state, owner, { type: "rematch" }, endsAt - 1)).toThrow(
+      RuleError,
+    );
+
+    const next = act(state, owner, { type: "rematch" }, endsAt, rng());
+    expect(next.phase).toBe("lobby");
+    expect(next.result).toBeNull();
+    expect(next.players).toEqual(
+      state.players.map((p) => ({ ...p, score: 0, hand: [] })),
+    );
+    expect(next.players.find((p) => p.id === "p2")!.connected).toBe(false);
+    conserved(next);
+  });
 });
 describe("Reciclagem e desconexões", () => {
   it.each([3, 10])(
