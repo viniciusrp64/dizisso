@@ -27,6 +27,12 @@ export async function checkModalDismissal(browser, url) {
             : page.mouse.click(x, y);
         for (const edge of ["top", "right", "bottom", "left"]) {
           await open();
+          if (edge === "bottom") {
+            // On narrow screens, scroll past the content to expose the bottom padding.
+            await dialog.evaluate((element) => {
+              element.scrollTop = element.scrollHeight;
+            });
+          }
           const box = await dialog.boundingBox();
           // Hit the dialog's own padding, outside its child elements.
           const [x, y] = {
@@ -35,6 +41,14 @@ export async function checkModalDismissal(browser, url) {
             bottom: [box.x + box.width / 2, box.y + box.height - 5],
             left: [box.x + 5, box.y + box.height / 2],
           }[edge];
+          expect(
+            await dialog.evaluate(
+              (element, [x, y]) =>
+                element.ownerDocument.elementFromPoint(x, y) === element,
+              [x, y],
+            ),
+            `${viewport.width}px ${input}: ${edge} padding targets the dialog`,
+          ).toBe(true);
           await click(x, y);
           await expect(
             dialog,
