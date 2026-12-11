@@ -918,7 +918,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ---
 
-## mqtt 5.16.1
+## mqtt 5.17.0
 
 Licença declarada: MIT.
 
