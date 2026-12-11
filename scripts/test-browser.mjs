@@ -918,9 +918,13 @@ try {
         "data-phase",
         "submit",
       );
-      for (const participant of state.players.filter(
-        (p) => p.id !== storyteller.id,
-      )) {
+      const participants = state.players.filter((p) => p.id !== storyteller.id);
+      const centralProgress = central?.locator(".central-heading p");
+      if (centralProgress)
+        await expect(centralProgress).toHaveText(
+          `0 de ${participants.length} pessoas com cartas enviadas`,
+        );
+      for (const [i, participant] of participants.entries()) {
         const p = byId.get(participant.id);
         await expect(p.locator(".hand-screen")).toBeVisible();
         if (count === 3) {
@@ -940,11 +944,19 @@ try {
           await p
             .getByRole("button", { name: "Enviar esta carta", exact: true })
             .click();
+        if (i === 0 && centralProgress)
+          await expect(centralProgress).toHaveText(
+            `1 de ${participants.length} pessoas com cartas enviadas`,
+          );
       }
       await expect(host.locator(".game-shell")).toHaveAttribute(
         "data-phase",
         "vote",
       );
+      if (centralProgress)
+        await expect(centralProgress).toHaveText(
+          `0 de ${participants.length} votos guardados`,
+        );
       await expect(narrator.locator(".vote-screen")).toBeVisible();
       await expect(
         narrator.getByRole("button", { name: /^Votar na carta/ }),
@@ -978,9 +990,7 @@ try {
           await centralFits(central, "central votação");
         }
       }
-      for (const [i, participant] of state.players
-        .filter((p) => p.id !== storyteller.id)
-        .entries()) {
+      for (const [i, participant] of participants.entries()) {
         const p = byId.get(participant.id);
         const slot =
           count === 10 && turn === 0 && i > 1
@@ -1028,6 +1038,10 @@ try {
         await expect(vote).toBeVisible();
         await vote.click();
         if (i === 0) {
+          if (centralProgress)
+            await expect(centralProgress).toHaveText(
+              `1 de ${participants.length} votos guardados`,
+            );
           await expect(
             p.getByRole("heading", { name: "Seu voto está guardado." }),
           ).toBeVisible();

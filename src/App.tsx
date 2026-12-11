@@ -36,6 +36,19 @@ type WakeLock = {
   released: boolean;
   addEventListener: (type: string, fn: () => void) => void;
 };
+
+function centralRoundProgress(view: View): string {
+  if (view.phase === "clue") return "Uma nova história já vai começar.";
+
+  const participants = view.players.filter((p) => p.id !== view.narratorId);
+  if (view.phase === "submit") {
+    const submitted = participants.filter((p) => p.submitted).length;
+    return `${submitted} de ${participants.length} pessoas com cartas enviadas`;
+  }
+  const voted = participants.filter((p) => p.voted).length;
+  return `${voted} de ${participants.length} votos guardados`;
+}
+
 function ScoreStrip({
   view,
   now,
@@ -583,13 +596,7 @@ export default function App() {
                     ? `${view.players.find((p) => p.id === view.narratorId)?.name} está imaginando…`
                     : `“${view.clue}”`}
                 </h1>
-                <p>
-                  {view.phase === "clue"
-                    ? "Uma nova história já vai começar."
-                    : view.phase === "submit"
-                      ? `${view.players.filter((p) => p.submitted).length} de ${view.players.length} cartas enviadas`
-                      : `${view.players.filter((p) => p.voted).length} de ${view.players.length - 1} votos guardados`}
-                </p>
+                <p>{centralRoundProgress(view)}</p>
               </div>
               <Board view={view} now={now} onCard={setZoom} />
               <ScoreStrip view={view} now={now} presentation={false} />
