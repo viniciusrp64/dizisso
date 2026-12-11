@@ -56,6 +56,8 @@ export function Lobby({
           <div className="qr-box">
             <QRCodeSVG
               value={invitation(view.code, false, hostFingerprint)}
+              role="img"
+              title="QR Code do convite da sala"
               size={164}
               bgColor="#fff9ed"
               fgColor="#15373b"

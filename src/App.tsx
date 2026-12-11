@@ -46,7 +46,7 @@ function ScoreStrip({
   presentation: boolean;
 }) {
   return (
-    <div className="score-strip" aria-label="Placar">
+    <div className="score-strip" role="group" aria-label="Placar">
       {view.players.map((p) => (
         <div
           className={`score-chip ${p.id === view.me?.id ? "is-me" : ""}`}

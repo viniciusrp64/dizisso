@@ -24,6 +24,8 @@ Mudanças relevantes do Dizisso serão registradas aqui. O projeto utiliza numer
 
 ### Manutenção
 
+- As abas iniciais respondem ao teclado e anunciam o painel ativo. O QR Code do lobby, o placar e o grupo de cartas de exemplo têm nomes acessíveis (#55).
+
 - Avaliação dos relays públicos, plano de transporte dedicado e ensaio isolado de queda/recuperação dos dois caminhos (#17).
 
 - Instruções de agentes e continuidade de manutenção removidas do versionamento; configuração de manutenção permanece local.

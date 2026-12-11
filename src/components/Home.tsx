@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { asset, provisionalDeck } from "../cards";
 import { normalizeCode } from "../network/crypto";
 import type { Session } from "../network/storage";
@@ -7,6 +7,12 @@ import { Icon } from "./Icon";
 import { Modal } from "./Modal";
 import { About } from "./About";
 import { Rules } from "./Rules";
+
+const ENTRY_MODES = [
+  { mode: "create", label: "Criar uma sala" },
+  { mode: "join", label: "Entrar com código" },
+] as const;
+
 export function Home({
   initialCode,
   saved,
@@ -29,6 +35,9 @@ export function Home({
   const [mode, setMode] = useState<"create" | "join">(
     initialCode ? "join" : "create",
   );
+  const tabsId = useId();
+  const tabId = (entry: string) => `${tabsId}-tab-${entry}`;
+  const panelId = (entry: string) => `${tabsId}-panel-${entry}`;
   const [name, setName] = useState(saved?.name ?? "");
   const [code, setCode] = useState(initialCode);
   const [screen, setScreen] = useState(
@@ -71,7 +80,11 @@ export function Home({
             <br />
             Descubra o que passa pela cabeça dos seus amigos.
           </p>
-          <div className="home-art" aria-label="Cartas de exemplo do Dizisso">
+          <div
+            className="home-art"
+            role="group"
+            aria-label="Cartas de exemplo do Dizisso"
+          >
             <div className="art-halo" />
             <img
               className="home-board"
@@ -131,94 +144,128 @@ export function Home({
               className="entry-tabs"
               role="tablist"
               aria-label="Entrar no jogo"
-            >
-              <button
-                role="tab"
-                aria-selected={mode === "create"}
-                onClick={() => setMode("create")}
-              >
-                Criar uma sala
-              </button>
-              <button
-                role="tab"
-                aria-selected={mode === "join"}
-                onClick={() => setMode("join")}
-              >
-                Entrar com código
-              </button>
-            </div>
-            <form
-              onSubmit={(event) => {
+              onKeyDown={(event) => {
+                let next: typeof mode;
+                switch (event.key) {
+                  case "ArrowLeft":
+                  case "ArrowRight":
+                    next = mode === "create" ? "join" : "create";
+                    break;
+                  case "Home":
+                    next = "create";
+                    break;
+                  case "End":
+                    next = "join";
+                    break;
+                  default:
+                    return;
+                }
                 event.preventDefault();
-                if (mode === "create") onCreate(name, screen);
-                else onJoin(normalizeCode(code), name, screen);
+                setMode(next);
+                document.getElementById(tabId(next))?.focus();
               }}
             >
-              {!screen && (
-                <label className="field">
-                  Seu nome
-                  <input
-                    autoComplete="nickname"
-                    name="name"
-                    placeholder="Como podemos te chamar?"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    minLength={2}
-                    maxLength={22}
-                    required
-                    disabled={busy}
-                  />
-                </label>
-              )}
-              {mode === "join" && (
-                <label className="field">
-                  Código da sala
-                  <input
-                    className="code-input"
-                    value={code}
-                    onChange={(e) => setCode(normalizeCode(e.target.value))}
-                    placeholder="ABCD 2345"
-                    minLength={8}
-                    maxLength={9}
-                    autoComplete="off"
-                    autoCapitalize="characters"
-                    spellCheck="false"
-                    required
-                    disabled={busy}
-                  />
-                </label>
-              )}
-              {screen && (
-                <div className="screen-note">
-                  <Icon name="board" />
-                  <span>
-                    Este aparelho será uma tela central. Os jogadores entram
-                    pelos próprios celulares.
-                  </span>
-                </div>
-              )}
-              {error && (
-                <p className="form-error" role="alert">
-                  {error}
-                </p>
-              )}
-              <button
-                className="button primary entry-submit"
-                type="submit"
-                disabled={busy}
+              {ENTRY_MODES.map((entry) => (
+                <button
+                  key={entry.mode}
+                  type="button"
+                  role="tab"
+                  id={tabId(entry.mode)}
+                  aria-controls={panelId(entry.mode)}
+                  aria-selected={mode === entry.mode}
+                  tabIndex={mode === entry.mode ? 0 : -1}
+                  onClick={() => setMode(entry.mode)}
+                >
+                  {entry.label}
+                </button>
+              ))}
+            </div>
+            {ENTRY_MODES.map((entry) => (
+              <div
+                key={entry.mode}
+                id={panelId(entry.mode)}
+                role="tabpanel"
+                aria-labelledby={tabId(entry.mode)}
+                hidden={mode !== entry.mode}
               >
-                {busy ? (
-                  <>
-                    <span className="spinner" />
-                    Preparando sua história…
-                  </>
-                ) : mode === "create" ? (
-                  "Criar sala e convidar"
-                ) : (
-                  "Entrar na sala"
+                {mode === entry.mode && (
+                  <form
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      if (mode === "create") onCreate(name, screen);
+                      else onJoin(normalizeCode(code), name, screen);
+                    }}
+                  >
+                    {!screen && (
+                      <label className="field">
+                        Seu nome
+                        <input
+                          autoComplete="nickname"
+                          name="name"
+                          placeholder="Como podemos te chamar?"
+                          value={name}
+                          onChange={(e) => setName(e.target.value)}
+                          minLength={2}
+                          maxLength={22}
+                          required
+                          disabled={busy}
+                        />
+                      </label>
+                    )}
+                    {mode === "join" && (
+                      <label className="field">
+                        Código da sala
+                        <input
+                          className="code-input"
+                          value={code}
+                          onChange={(e) =>
+                            setCode(normalizeCode(e.target.value))
+                          }
+                          placeholder="ABCD 2345"
+                          minLength={8}
+                          maxLength={9}
+                          autoComplete="off"
+                          autoCapitalize="characters"
+                          spellCheck="false"
+                          required
+                          disabled={busy}
+                        />
+                      </label>
+                    )}
+                    {screen && (
+                      <div className="screen-note">
+                        <Icon name="board" />
+                        <span>
+                          Este aparelho será uma tela central. Os jogadores
+                          entram pelos próprios celulares.
+                        </span>
+                      </div>
+                    )}
+                    {error && (
+                      <p className="form-error" role="alert">
+                        {error}
+                      </p>
+                    )}
+                    <button
+                      className="button primary entry-submit"
+                      type="submit"
+                      disabled={busy}
+                    >
+                      {busy ? (
+                        <>
+                          <span className="spinner" />
+                          Preparando sua história…
+                        </>
+                      ) : mode === "create" ? (
+                        "Criar sala e convidar"
+                      ) : (
+                        "Entrar na sala"
+                      )}
+                    </button>
+                  </form>
                 )}
-              </button>
-            </form>
+              </div>
+            ))}
             <p className="entry-caption">
               {mode === "create"
                 ? "Você recebe um código para compartilhar com a turma."

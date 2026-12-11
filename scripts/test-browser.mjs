@@ -452,6 +452,24 @@ try {
   results.modalDismissalVerified = true;
   const visual = await page(1440, 1000);
   await visual.goto(url());
+  const tabs = visual.getByRole("tablist", { name: "Entrar no jogo" });
+  const createTab = tabs.getByRole("tab", { name: "Criar uma sala" });
+  const joinTab = tabs.getByRole("tab", { name: "Entrar com código" });
+  await expect(createTab).toHaveAttribute("tabindex", "0");
+  await expect(joinTab).toHaveAttribute("tabindex", "-1");
+  await createTab.focus();
+  await visual.keyboard.press("ArrowRight");
+  await expect(joinTab).toBeFocused();
+  await expect(joinTab).toHaveAttribute("aria-selected", "true");
+  await expect(
+    visual.getByRole("tabpanel", { name: "Entrar com código" }),
+  ).toBeVisible();
+  await expect(visual.getByLabel("Código da sala")).toBeVisible();
+  await visual.keyboard.press("Home");
+  await expect(createTab).toBeFocused();
+  await expect(
+    visual.getByRole("tabpanel", { name: "Criar uma sala" }),
+  ).toBeVisible();
   await expect(
     visual.getByRole("heading", { name: /Uma pista/ }),
   ).toBeVisible();
@@ -572,6 +590,9 @@ try {
       ).toBe(hostPin);
     }
     await expect(host.getByTestId("lobby-player")).toHaveCount(count);
+    await expect(
+      host.getByRole("img", { name: "QR Code do convite da sala" }),
+    ).toBeVisible();
     await noOverflow(host, `lobby ${count}`);
     await screenshot(host, `lobby-${count}`);
     let central;
