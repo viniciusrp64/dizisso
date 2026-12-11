@@ -283,6 +283,26 @@ try {
     await toastPage.context().close();
   }
   if (!live) {
+    const panelPage = await page();
+    await panelPage.route("**/Rules-*.js", (route) => route.abort());
+    await panelPage.goto(url());
+    await panelPage.getByLabel("Seu nome").fill("Teste do manual");
+    await panelPage.getByRole("button", { name: "Criar sala e convidar" }).click();
+    await expect(panelPage.getByTestId("lobby-player")).toHaveCount(1);
+    await panelPage.getByRole("button", { name: "Como jogar" }).click();
+    const manual = panelPage.getByRole("dialog", { name: "Como jogar Dizisso" });
+    await expect(manual.getByRole("alert")).toHaveText(
+      "Não foi possível carregar o manual.",
+    );
+    await manual.getByRole("button", { name: "Fechar" }).click();
+    await expect(panelPage.locator(".game-shell")).toHaveAttribute(
+      "data-connected",
+      "connected",
+    );
+    await expect(panelPage.getByTestId("lobby-player")).toHaveCount(1);
+    await panelPage.context().close();
+  }
+  if (!live) {
     const policy = await page(390, 844, true);
     const address = new URL(url());
     address.searchParams.set("policy", "production");

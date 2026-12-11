@@ -2,25 +2,9 @@ import { QRCodeSVG } from "qrcode.react";
 import type { Action, View } from "../engine/types";
 import { COLORS } from "../engine/types";
 import { formatCode } from "../network/crypto";
+import { invitation } from "../network/invitation";
 import { Pawn } from "./Board";
 import { Icon } from "./Icon";
-export function invitation(
-  code: string,
-  screen = false,
-  hostFingerprint?: string,
-) {
-  const url = new URL(location.pathname, location.origin);
-  url.searchParams.set("sala", code);
-  if (screen) url.searchParams.set("screen", "1");
-  if (hostFingerprint)
-    url.hash = new URLSearchParams({ host: hostFingerprint }).toString();
-  // Parâmetro local nunca vai para convites publicados.
-  if (["localhost", "127.0.0.1"].includes(location.hostname)) {
-    const test = new URLSearchParams(location.search).get("relay");
-    if (test) url.searchParams.set("relay", test);
-  }
-  return url.href;
-}
 export function Lobby({
   view,
   send,

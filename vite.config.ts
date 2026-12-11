@@ -31,7 +31,7 @@ export default defineConfig(({ mode }) => ({
     (process.env.GITHUB_ACTIONS
       ? `/${process.env.GITHUB_REPOSITORY?.split("/").at(-1) ?? "dizisso"}/`
       : "./"),
-  build: { target: "es2022", sourcemap: false, chunkSizeWarningLimit: 650 },
+  build: { target: "es2022", sourcemap: false },
   server: { host: "127.0.0.1", port: 4190, strictPort: true },
   test: { include: ["tests/unit/**/*.test.ts"], environment: "node" },
 }));

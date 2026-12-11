@@ -4,6 +4,10 @@ Mudanças relevantes do Dizisso serão registradas aqui. O projeto utiliza numer
 
 ## Não publicado
 
+### Desempenho
+
+- A tela inicial carrega a rede da sala, o lobby e os painéis de ajuda somente quando são solicitados (#47).
+
 ### Adicionado
 
 - As opções da partida permitem desligar a vibração e salvam a preferência neste navegador (#51).

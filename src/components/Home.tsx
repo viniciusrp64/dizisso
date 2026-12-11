@@ -5,8 +5,7 @@ import type { Session } from "../network/storage";
 import { Card } from "./Card";
 import { Icon } from "./Icon";
 import { Modal } from "./Modal";
-import { About } from "./About";
-import { Rules } from "./Rules";
+import { About, Rules } from "./LazyPanels";
 export function Home({
   initialCode,
   saved,
