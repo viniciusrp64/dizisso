@@ -4,6 +4,7 @@ import {
   addPlayer,
   createGame,
   displayedScore,
+  hasPendingAssistAction,
   project,
   RuleError,
   setConnected,
@@ -19,6 +20,22 @@ const rng =
   };
 const owner = { playerId: "p0", isOwner: true };
 const actor = (playerId: string) => ({ playerId, isOwner: false });
+
+function pendingAssists(state: GameState) {
+  const view = project(state, owner);
+  return view.players
+    .filter(
+      (player) =>
+        !player.connected &&
+        hasPendingAssistAction(
+          view.phase,
+          player.id === view.narratorId,
+          player.submitted,
+          player.voted,
+        ),
+    )
+    .map((player) => player.id);
+}
 function game(count = 5) {
   let state = createGame("ABCD2345", ids, 1000, rng());
   for (let i = 0; i < count; i++)
@@ -75,6 +92,32 @@ function conserved(state: GameState) {
   expect([...all].sort((a, b) => a - b)).toEqual(ids);
 }
 describe("Regras e privacidade", () => {
+  it("oferece ajuda apenas para envio ou voto pendente de jogador desconectado", () => {
+    let state = game(4);
+    state = setConnected(state, "p1", false);
+    expect(pendingAssists(state)).toEqual([]);
+
+    state = act(state, owner, {
+      type: "clue",
+      cardId: state.players[0].hand[0],
+      clue: "Vento",
+    });
+    state = act(state, actor("p2"), {
+      type: "submit",
+      cardIds: state.players[2].hand.slice(0, 1),
+    });
+    for (const id of ["p0", "p2"]) state = setConnected(state, id, false);
+    expect(pendingAssists(state)).toEqual(["p1"]);
+
+    state = readyToVote(4);
+    const correct = state.table.find((card) => card.ownerId === "p0")!.slot;
+    state = act(state, actor("p1"), { type: "vote", slot: correct });
+    for (const id of ["p0", "p1", "p2"]) state = setConnected(state, id, false);
+    expect(pendingAssists(state)).toEqual(["p2"]);
+    state = act(state, owner, { type: "assist", playerId: "p2" });
+    expect(state.votes.p2).toBeDefined();
+    expect(pendingAssists(state)).toEqual([]);
+  });
   it.each([3, 4, 5, 6, 7, 8, 9, 10])(
     "inicia com %i participantes, mãos distintas e cores únicas",
     (count) => {
