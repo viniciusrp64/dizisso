@@ -2,6 +2,7 @@ import { WIRE_NAMESPACE } from "./compat";
 import {
   act,
   addPlayer,
+  cleanName,
   createGame,
   project,
   setConnected,
@@ -492,7 +493,7 @@ export class Room {
             auth = {
               token: uid(),
               playerId,
-              name: message.name.slice(0, 22),
+              name: cleanName(message.name),
               role: message.role,
             };
             this.host.auth[id] = auth;

@@ -10,6 +10,7 @@ import type {
 } from "./types";
 
 import { COLORS } from "./types";
+import { cleanDisplayText, CLUE_LIMIT, NAME_LIMIT } from "./displayText";
 
 export class RuleError extends Error {}
 export type Random = () => number;
@@ -56,12 +57,14 @@ export function createGame(
   };
 }
 export function cleanName(name: string): string {
+  return cleanDisplayText(name, NAME_LIMIT);
+}
+
+function nameKey(name: string): string {
   return name
-    .normalize("NFC")
-    .replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g, "")
-    .trim()
-    .replace(/\s+/g, " ")
-    .slice(0, 22);
+    .normalize("NFD")
+    .replace(/[\p{Diacritic}\p{Default_Ignorable_Code_Point}]/gu, "")
+    .toLocaleLowerCase("pt-BR");
 }
 export function addPlayer(
   state: GameState,
@@ -82,6 +85,11 @@ export function addPlayer(
   requireRule(
     cleaned.length >= 2,
     "Escolha um nome com pelo menos 2 caracteres.",
+  );
+  const key = nameKey(cleaned);
+  requireRule(
+    !state.players.some((player) => nameKey(cleanName(player.name)) === key),
+    "Esse nome já está em uso. Escolha outro nome.",
   );
   const next = structuredClone(state);
   const used = new Set(next.players.map((p) => p.color));
@@ -292,7 +300,7 @@ export function act(
         "Aguarde a sua vez de dar a pista.",
       );
       requireRule(typeof action.clue === "string", "Escreva a pista.");
-      const clue = action.clue.trim().replace(/\s+/g, " ").slice(0, 120);
+      const clue = cleanDisplayText(action.clue, CLUE_LIMIT);
       requireRule(clue.length >= 1, "Escreva uma pista para sua carta.");
       takeCards(me, [action.cardId]);
       next.submissions[me.id] = [action.cardId];

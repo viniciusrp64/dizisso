@@ -452,6 +452,11 @@ try {
   results.modalDismissalVerified = true;
   const visual = await page(1440, 1000);
   await visual.goto(url());
+  const nameInput = visual.getByLabel("Seu nome");
+  const decomposedName = "a".repeat(21) + "e\u0301";
+  await nameInput.fill(decomposedName);
+  await expect(nameInput).toHaveValue(decomposedName);
+  await nameInput.clear();
   await expect(
     visual.getByRole("heading", { name: /Uma pista/ }),
   ).toBeVisible();

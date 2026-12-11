@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Action, View } from "../engine/types";
+import { cleanDisplayText, CLUE_LIMIT } from "../engine/displayText";
 import { Carousel } from "./Carousel";
 import { Card } from "./Card";
 import { Icon } from "./Icon";
@@ -48,12 +49,13 @@ export function Play({
     const id = me.hand[i];
     if (!id || !cardsReady([...selected, id])) return;
     if (view.phase === "clue" && isNarrator) {
-      if (!clue.trim()) {
+      const cleaned = cleanDisplayText(clue, CLUE_LIMIT);
+      if (!cleaned) {
         setNotice("Escreva uma pista antes de enviar sua carta.");
         document.getElementById("clue-field")?.focus();
         return;
       }
-      send({ type: "clue", cardId: id, clue });
+      send({ type: "clue", cardId: id, clue: cleaned });
     } else if (view.phase === "submit" && !isNarrator) {
       if (view.selectionCount === 1) send({ type: "submit", cardIds: [id] });
       else {
@@ -234,7 +236,6 @@ export function Play({
                 setClue(e.target.value);
                 setNotice("");
               }}
-              maxLength={120}
               placeholder="Uma palavra, uma frase, um mistério…"
               autoComplete="off"
             />
@@ -255,7 +256,10 @@ export function Play({
           className="button primary"
           onClick={() => pickCards(index)}
           disabled={
-            pending || blocked || !imagesReady || (isNarrator && !clue.trim())
+            pending ||
+            blocked ||
+            !imagesReady ||
+            (isNarrator && !cleanDisplayText(clue, CLUE_LIMIT))
           }
         >
           {pending

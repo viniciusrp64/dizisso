@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { asset, provisionalDeck } from "../cards";
+import { cleanDisplayText, NAME_LIMIT } from "../engine/displayText";
 import { normalizeCode } from "../network/crypto";
 import type { Session } from "../network/storage";
 import { Card } from "./Card";
@@ -150,8 +151,9 @@ export function Home({
             <form
               onSubmit={(event) => {
                 event.preventDefault();
-                if (mode === "create") onCreate(name, screen);
-                else onJoin(normalizeCode(code), name, screen);
+                const cleaned = cleanDisplayText(name, NAME_LIMIT);
+                if (mode === "create") onCreate(cleaned, screen);
+                else onJoin(normalizeCode(code), cleaned, screen);
               }}
             >
               {!screen && (
@@ -164,7 +166,6 @@ export function Home({
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     minLength={2}
-                    maxLength={22}
                     required
                     disabled={busy}
                   />

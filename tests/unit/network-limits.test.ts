@@ -169,7 +169,8 @@ describe("Validação runtime antes da aplicação", () => {
     const cards = Array.from({ length: 120 }, (_, i) => i + 1);
     let s = createGame("ABCD2345", cards);
     const players = [id(), id(), id()];
-    for (const player of players) s = addPlayer(s, player, "Jogador");
+    for (const [index, player] of players.entries())
+      s = addPlayer(s, player, `Jogador ${index + 1}`);
     const actor = { playerId: players[0], isOwner: true };
     const check = () => {
       const view = project(s, { playerId: players[1], isOwner: false });
