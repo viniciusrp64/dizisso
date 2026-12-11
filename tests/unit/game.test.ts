@@ -191,6 +191,32 @@ describe("Regras e privacidade", () => {
   });
 });
 describe("Pontuação e apresentação", () => {
+  it.each([0, 1])(
+    "com três pessoas, a carta %i da mesma mão pode dar bônus",
+    (index) => {
+      let state = readyToVote(3);
+      const correct = state.table.find((card) => card.ownerId === "p0")!.slot;
+      const decoys = state.table.filter((card) => card.ownerId === "p1");
+      expect(decoys).toHaveLength(2);
+
+      state = act(state, actor("p1"), { type: "vote", slot: correct }, 2000);
+      state = act(
+        state,
+        actor("p2"),
+        { type: "vote", slot: decoys[index].slot },
+        2000,
+      );
+
+      expect(state.phase).toBe("reveal");
+      expect(state.result?.outcome).toBe("balanced");
+      expect(
+        state.result?.awards.filter((award) => award.reason === "decoy"),
+      ).toEqual([{ playerId: "p1", points: 1, reason: "decoy" }]);
+      expect(state.players.map((player) => player.score)).toEqual([3, 4, 0]);
+      conserved(state);
+    },
+  );
+
   it("alguns acertam: narrador e acertos ganham 3, bônus são independentes", () => {
     const state = voteScenario(2);
     expect(state.result?.outcome).toBe("balanced");
