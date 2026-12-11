@@ -10,6 +10,7 @@ Mudanças relevantes do Dizisso serão registradas aqui. O projeto utiliza numer
 
 ### Corrigido
 
+- A tela de falha permite apagar os dados locais do jogo após confirmação e mostra uma referência curta (#49).
 - Cliques e toques no espaçamento interno dos modais não os fecham mais; o fundo externo, Escape e o botão de fechar continuam funcionando (#41).
 
 ### Segurança

@@ -98,10 +98,17 @@ export function eraseLocalData(
 ) {
   if (!storage) return false;
   try {
-    if (notify) storage.setItem("dizisso.erase.v1", String(Date.now()));
     for (const key of localKeys(storage))
       if (key.startsWith("dizisso.") || key.startsWith(`${WIRE_NAMESPACE}.`))
         storage.removeItem(key);
+    if (notify) {
+      try {
+        storage.setItem("dizisso.erase.v1", String(Date.now()));
+        storage.removeItem("dizisso.erase.v1");
+      } catch {
+        // A origem pode estar sem espaço mesmo após apagar os dados do jogo.
+      }
+    }
     return true;
   } catch {
     return false;

@@ -206,7 +206,12 @@ try {
     args: ["--no-sandbox", "--disable-dev-shm-usage"],
     env,
   });
-  const page = async (width = 390, height = 844, expectedCsp = false) => {
+  const page = async (
+    width = 390,
+    height = 844,
+    expectedCsp = false,
+    expectedError,
+  ) => {
     const context = await browser.newContext({
       viewport: { width, height },
       deviceScaleFactor: 1,
@@ -227,10 +232,75 @@ try {
       });
     });
     const p = await context.newPage();
-    p.on("pageerror", (error) => results.errors.push(error.message));
+    p.on("pageerror", (error) => {
+      if (error.message !== expectedError) results.errors.push(error.message);
+    });
     return p;
   };
   if (!live) {
+    const failureText = "fixture-only local storage render error";
+    const failure = await page(390, 844, false, failureText);
+    await failure.addInitScript((message) => {
+      if (!sessionStorage.getItem("fixture.recovery.initialized")) {
+        sessionStorage.setItem("fixture.recovery.initialized", "true");
+        localStorage.setItem("dizisso.fixture-failure", "true");
+        localStorage.setItem("entrelinhas.fixture-legacy", "true");
+        localStorage.setItem("outro.projeto.fixture", "preservado");
+      }
+      const setItem = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, value) {
+        if (key === "dizisso.erase.v1")
+          throw new DOMException("Espaço insuficiente", "QuotaExceededError");
+        return setItem.call(this, key, value);
+      };
+      const Params = window.URLSearchParams;
+      window.URLSearchParams = class extends Params {
+        constructor(...args) {
+          super(...args);
+          if (localStorage.getItem("dizisso.fixture-failure"))
+            throw new TypeError(message);
+        }
+      };
+    }, failureText);
+    await failure.goto(url());
+    await expect(
+      failure.getByRole("heading", { name: "A história fez uma pausa." }),
+    ).toBeVisible();
+    await expect(
+      failure.getByText("Referência DIZ-TIPO", { exact: true }),
+    ).toBeVisible();
+    await expect(failure.getByText(failureText, { exact: false })).toHaveCount(
+      0,
+    );
+    await failure
+      .getByRole("button", { name: "Apagar dados deste aparelho" })
+      .click();
+    await failure
+      .getByRole("button", { name: "Cancelar", exact: true })
+      .click();
+    expect(
+      await failure.evaluate(() =>
+        localStorage.getItem("dizisso.fixture-failure"),
+      ),
+    ).toBe("true");
+    await failure
+      .getByRole("button", { name: "Apagar dados deste aparelho" })
+      .click();
+    await failure
+      .getByRole("button", { name: "Apagar agora", exact: true })
+      .click();
+    await expect(
+      failure.getByRole("heading", { name: /Uma pista/ }),
+    ).toBeVisible();
+    expect(
+      await failure.evaluate(() => ({
+        failure: localStorage.getItem("dizisso.fixture-failure"),
+        legacy: localStorage.getItem("entrelinhas.fixture-legacy"),
+        unrelated: localStorage.getItem("outro.projeto.fixture"),
+      })),
+    ).toEqual({ failure: null, legacy: null, unrelated: "preservado" });
+    await failure.context().close();
+
     const toastPage = await page();
     await toastPage.addInitScript(() => {
       window.fixtureClipboard = { count: 0, fail: false };
