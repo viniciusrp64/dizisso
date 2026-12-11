@@ -1,4 +1,5 @@
 import { chromium, expect } from "@playwright/test";
+import { checkModalDismissal } from "./test-modal.mjs";
 import { Aedes } from "aedes";
 import { WebSocketServer, createWebSocketStream } from "ws";
 import { createServer } from "node:http";
@@ -13,6 +14,7 @@ await mkdir(".test-out", { recursive: true });
 const results = {
   scenarios: [],
   errors: [],
+  cspUnexpected: [],
   network: { webrtcDisabled: true, plaintextLeaks: 0 },
   screens: [],
 };
@@ -22,6 +24,7 @@ const servers = [],
   contexts = [];
 let browser;
 let holdColorPackets = false;
+let relayOutage = false;
 const deferredColorPackets = [];
 const racingClients = new Set(),
   arrivedRacers = new Set();
@@ -37,6 +40,10 @@ const broker = async () => {
   const wss = new WebSocketServer({ server: http, path: "/mqtt" });
   websockets.push(wss);
   wss.on("connection", (ws) => {
+    if (relayOutage) {
+      ws.close(1013, "Local recovery test");
+      return;
+    }
     const send = ws.send.bind(ws);
     ws.send = (...args) => {
       if (holdColorPackets) deferredColorPackets.push(() => send(...args));
@@ -114,6 +121,7 @@ try {
   const live = process.env.E2E_LIVE === "1";
   const relays = live ? [] : await Promise.all([broker(), broker()]);
   const staticServer = createServer(async (req, res) => {
+    const requestUrl = new URL(req.url, "http://localhost");
     let requested = decodeURIComponent(
       new URL(req.url, "http://localhost").pathname,
     ).replace(/^\/(?:dizisso|entrelinhas)\//, "/");
@@ -124,8 +132,29 @@ try {
       return;
     }
     try {
-      const data = await readFile(file);
+      let data = await readFile(file);
       const ext = path.extname(file);
+      if (
+        ext === ".html" &&
+        !live &&
+        requestUrl.searchParams.get("policy") !== "production"
+      ) {
+        const html = data.toString();
+        const meta = html.match(
+          /<meta http-equiv="Content-Security-Policy" content="([^"]+)"/,
+        );
+        if (!meta || meta[1].includes("ws://"))
+          throw new Error("Build sem CSP de produção válida");
+        // Test-only substitution; the deployed artifact never allows loopback WS.
+        const localPolicy = meta[1]
+          .replaceAll("&#39;", "'")
+          .replaceAll("&amp;", "&")
+          .replace(
+            /connect-src[^;]*/,
+            `connect-src 'self' ${relays.join(" ")}`,
+          );
+        data = Buffer.from(html.replace(meta[1], localPolicy));
+      }
       res.setHeader(
         "Content-Type",
         {
@@ -177,13 +206,21 @@ try {
     args: ["--no-sandbox", "--disable-dev-shm-usage"],
     env,
   });
-  const page = async (width = 390, height = 844) => {
+  const page = async (width = 390, height = 844, expectedCsp = false) => {
     const context = await browser.newContext({
       viewport: { width, height },
       deviceScaleFactor: 1,
     });
     contexts.push(context);
+    await context.exposeBinding("fixtureCspReport", (_source, directive) => {
+      if (!expectedCsp) results.cspUnexpected.push(directive);
+    });
     await context.addInitScript(() => {
+      window.fixtureCsp = [];
+      document.addEventListener("securitypolicyviolation", (event) => {
+        window.fixtureCsp.push(event.effectiveDirective);
+        void window.fixtureCspReport(event.effectiveDirective).catch(() => {});
+      });
       Object.defineProperty(window, "RTCPeerConnection", {
         value: undefined,
         configurable: true,
@@ -193,6 +230,100 @@ try {
     p.on("pageerror", (error) => results.errors.push(error.message));
     return p;
   };
+  if (!live) {
+    const toastPage = await page();
+    await toastPage.addInitScript(() => {
+      window.fixtureClipboard = { count: 0, fail: false };
+      Object.defineProperty(navigator, "clipboard", {
+        value: {
+          async writeText() {
+            window.fixtureClipboard.count++;
+            if (window.fixtureClipboard.fail)
+              throw new Error("Cópia bloqueada");
+          },
+        },
+      });
+    });
+    await toastPage.goto(url());
+    await toastPage.getByLabel("Seu nome").fill("Teste de avisos");
+    await toastPage
+      .getByRole("button", { name: "Criar sala e convidar" })
+      .click();
+    await expect(toastPage.getByTestId("lobby-player")).toHaveCount(1);
+    await toastPage.clock.install();
+    const copyInvite = toastPage.getByRole("button", {
+      name: "Copiar convite da sala",
+    });
+    const toast = toastPage.locator(".toast[role=status]");
+
+    await copyInvite.click();
+    await expect(toast).toContainText("Convite copiado");
+    await toastPage.clock.fastForward(3000);
+    await copyInvite.click();
+    await expect
+      .poll(() => toastPage.evaluate(() => window.fixtureClipboard.count))
+      .toBe(2);
+    await toastPage.clock.fastForward(600);
+    await expect(toast).toContainText("Convite copiado", { timeout: 1000 });
+    await toastPage.clock.fastForward(3000);
+    await expect(toast).toHaveCount(0);
+
+    await toastPage.evaluate(() => {
+      window.fixtureClipboard.fail = true;
+    });
+    await copyInvite.click();
+    await expect(toast).toContainText("Copie:");
+    await toastPage.clock.fastForward(4000);
+    await expect(toast).toContainText("Copie:");
+    await toastPage.clock.fastForward(4100);
+    await expect(toast).toHaveCount(0);
+    results.scenarios.push(
+      "Avisos: novo prazo ao copiar novamente e expiração da cópia manual",
+    );
+    await toastPage.context().close();
+  }
+  if (!live) {
+    const policy = await page(390, 844, true);
+    const address = new URL(url());
+    address.searchParams.set("policy", "production");
+    await policy.goto(address.href);
+    await expect(
+      policy.getByRole("heading", { name: /Uma pista/ }),
+    ).toBeVisible();
+    expect(
+      await policy
+        .locator('meta[http-equiv="Content-Security-Policy"]')
+        .getAttribute("content"),
+    ).not.toContain("ws://");
+    await policy.evaluate((relay) => {
+      const script = document.createElement("script");
+      script.textContent = "window.fixtureInlineExecuted = true";
+      document.head.append(script);
+      const img = new Image();
+      img.src = "https://example.invalid/csp-fixture.png";
+      document.body.append(img);
+      void fetch("https://example.invalid/csp-fixture").catch(() => {});
+      try {
+        new WebSocket(relay);
+      } catch {
+        /* A block is expected. */
+      }
+    }, relays[0]);
+    await expect
+      .poll(() => policy.evaluate(() => window.fixtureCsp))
+      .toEqual(
+        expect.arrayContaining(["script-src-elem", "img-src", "connect-src"]),
+      );
+    expect(
+      await policy.evaluate(() => window.fixtureInlineExecuted),
+    ).toBeUndefined();
+    await policy.evaluate(() => document.fonts.ready);
+    expect(
+      await policy.evaluate(() => document.fonts.check('400 16px "DM Sans"')),
+    ).toBe(true);
+    results.network.productionPolicyBlocksVerified = true;
+    await policy.context().close();
+  }
   const migration = await page();
   await migration.addInitScript(() => {
     if (!localStorage.getItem("fixture.seeded")) {
@@ -201,10 +332,10 @@ try {
         JSON.stringify({
           code: "ABCD2345",
           role: "player",
-          playerId: "fixture-player",
-          token: "test-only",
+          playerId: "00000000-0000-4000-8000-000000000001",
+          token: "00000000-0000-4000-8000-000000000002",
           name: "Migração",
-          clientId: "fixture-client",
+          clientId: "00000000-0000-4000-8000-000000000003",
         }),
       );
       localStorage.setItem("fixture.seeded", "true");
@@ -225,6 +356,100 @@ try {
     migration.getByRole("button", { name: /Sua história continua/ }),
   ).toHaveCount(0);
   await migration.context().close();
+  if (!live) {
+    const privacy = await page(390, 844);
+    await privacy.addInitScript(() => {
+      if (localStorage.getItem("fixture.expiry")) return;
+      const retention = {
+        createdAt: Date.now() - 8 * 86400_000,
+        lastUsedAt: Date.now() - 8 * 86400_000,
+      };
+      const session = {
+        code: "ABCD2345",
+        role: "player",
+        name: "Ensaio",
+        clientId: crypto.randomUUID(),
+        playerId: null,
+        token: "",
+        retention,
+      };
+      localStorage.setItem("dizisso.session.v1", JSON.stringify(session));
+      localStorage.setItem("entrelinhas.session.v1", JSON.stringify(session));
+      localStorage.setItem("outro.projeto.fixture", "preservado");
+      localStorage.setItem("fixture.expiry", "true");
+    });
+    await privacy.goto(url());
+    await expect(
+      privacy.getByRole("button", { name: /Sua história continua/ }),
+    ).toHaveCount(0);
+    expect(
+      await privacy.evaluate(() =>
+        localStorage.getItem("entrelinhas.session.v1"),
+      ),
+    ).toBeNull();
+    const otherTab = await privacy.context().newPage();
+    otherTab.on("pageerror", (error) => results.errors.push(error.message));
+    await otherTab.goto(url());
+    await otherTab.getByLabel("Seu nome").fill("Ensaio local");
+    await otherTab
+      .getByRole("button", { name: "Criar sala e convidar" })
+      .click();
+    await expect(otherTab.getByTestId("lobby-player")).toHaveCount(1);
+    const waitingTab = await privacy.context().newPage();
+    waitingTab.on("pageerror", (error) => results.errors.push(error.message));
+    await waitingTab.goto(url());
+    await expect(
+      waitingTab.getByRole("button", { name: /Sua história continua/ }),
+    ).toBeVisible();
+    await privacy
+      .getByRole("button", { name: "Apagar dados deste aparelho", exact: true })
+      .click();
+    const erase = privacy.getByRole("dialog", {
+      name: "Apagar dados deste aparelho?",
+      exact: true,
+    });
+    await expect(erase).toBeVisible();
+    await screenshot(privacy, "apagar-dados-confirmacao");
+    await erase.getByRole("button", { name: "Cancelar", exact: true }).click();
+    expect(
+      await privacy.evaluate(
+        () => !!localStorage.getItem("dizisso.session.v1"),
+      ),
+    ).toBe(true);
+    await privacy
+      .getByRole("button", { name: "Apagar dados deste aparelho", exact: true })
+      .click();
+    await erase
+      .getByRole("button", { name: "Apagar agora", exact: true })
+      .click();
+    await expect(
+      privacy.getByRole("heading", { name: /Uma pista/ }),
+    ).toBeVisible();
+    await expect(otherTab.locator(".connection-banner")).toHaveText(
+      "Os dados do jogo foram apagados em outra aba. Volte ao início para criar outra sala.",
+    );
+    await expect(
+      waitingTab.getByRole("button", { name: /Sua história continua/ }),
+    ).toHaveCount(0);
+    await expect(waitingTab.getByLabel("Seu nome")).toHaveValue("");
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(
+      await privacy.evaluate(() =>
+        Object.keys(localStorage).filter((key) =>
+          /^(dizisso|entrelinhas)\.(session|host)\./.test(key),
+        ),
+      ),
+    ).toEqual([]);
+    expect(
+      await privacy.evaluate(() =>
+        localStorage.getItem("outro.projeto.fixture"),
+      ),
+    ).toBe("preservado");
+    results.network.localEraseVerified = true;
+    await privacy.context().close();
+  }
+  await checkModalDismissal(browser, url());
+  results.modalDismissalVerified = true;
   const visual = await page(1440, 1000);
   await visual.goto(url());
   await expect(
@@ -298,6 +523,16 @@ try {
       `Cenário ${count}: criando sala e pareando aparelhos sem WebRTC.`,
     );
     const host = await page(390, 844);
+    await host.addInitScript(() => {
+      window.fixtureVibrations = [];
+      Object.defineProperty(document, "visibilityState", { value: "visible" });
+      Object.defineProperty(navigator, "vibrate", {
+        value: (pattern) => {
+          window.fixtureVibrations.push(pattern);
+          return true;
+        },
+      });
+    });
     await host.goto(url());
     await host.getByLabel("Seu nome").fill("Pessoa 1");
     await host.getByRole("button", { name: "Criar sala e convidar" }).click();
@@ -310,10 +545,15 @@ try {
       () => JSON.parse(localStorage.getItem("dizisso.session.v1")).code,
     );
     const phones = [host];
+    const hostPin = await host.evaluate(
+      () =>
+        JSON.parse(localStorage.getItem("dizisso.session.v1")).hostFingerprint,
+    );
+    expect(hostPin).toMatch(/^[a-f0-9]{64}$/);
     for (let i = 1; i < count; i++) {
       const p = await page(i % 2 ? 360 : 390, i % 2 ? 740 : 844);
       phones.push(p);
-      await p.goto(url(code));
+      await p.goto(`${url(code)}${i === 1 ? `#host=${hostPin}` : ""}`);
       await p.getByLabel("Seu nome").fill(`Pessoa ${i + 1}`);
       await p
         .getByRole("button", { name: "Entrar na sala", exact: true })
@@ -323,6 +563,13 @@ try {
         "connected",
         { timeout: 20000 },
       );
+      expect(
+        await p.evaluate(
+          () =>
+            JSON.parse(localStorage.getItem("dizisso.session.v1"))
+              .hostFingerprint,
+        ),
+      ).toBe(hostPin);
     }
     await expect(host.getByTestId("lobby-player")).toHaveCount(count);
     await noOverflow(host, `lobby ${count}`);
@@ -360,6 +607,45 @@ try {
     const byId = await identities();
     const all = central ? [...phones, central] : phones;
     if (central) await expect(central.locator(".lobby-colors")).toHaveCount(0);
+    if (!live) {
+      // Synthetic invalid traffic is sent ONLY to the disposable local broker.
+      const digest = await crypto.subtle.digest(
+        "SHA-256",
+        new TextEncoder().encode(`entrelinhas-v2/${code}`),
+      );
+      const hash = Array.from(new Uint8Array(digest))
+        .map((n) => n.toString(16).padStart(2, "0"))
+        .join("")
+        .slice(0, 40);
+      const topic = `entrelinhas/v2/${hash}/hello`;
+      await Promise.all(
+        Array.from(
+          { length: 500 },
+          () =>
+            new Promise((resolve, reject) =>
+              brokers[0].publish(
+                {
+                  topic,
+                  qos: 0,
+                  retain: false,
+                  payload: Buffer.from(
+                    JSON.stringify({
+                      id: crypto.randomUUID(),
+                      value: { iv: "invalid", body: "invalid" },
+                    }),
+                  ),
+                },
+                (error) => (error ? reject(error) : resolve()),
+              ),
+            ),
+        ),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 1100));
+      expect((await states()).players).toHaveLength(count);
+      console.log(
+        `Cenário ${count}: tráfego inválido local descartado; seguindo com ações normais.`,
+      );
+    }
     const beforeColors = await states();
     let raceLoser;
     if (!live) {
@@ -435,6 +721,40 @@ try {
       color: p.color,
     }));
     expect(new Set(chosenColors.map((p) => p.color)).size).toBe(count);
+    if (count === 3 && !live) {
+      // Both local paths fail together. Public services are never affected.
+      const beforeOutage = (await states()).players.map((p) => ({
+        id: p.id,
+        color: p.color,
+      }));
+      relayOutage = true;
+      for (const wss of websockets)
+        for (const ws of wss.clients) ws.terminate();
+      for (const p of all)
+        await expect(p.locator(".game-shell")).not.toHaveAttribute(
+          "data-connected",
+          "connected",
+          { timeout: 15000 },
+        );
+      await expect(phones[1].locator(".connection-note")).toHaveText(
+        "Aguardando o organizador reconectar…",
+        { timeout: 35000 },
+      );
+      relayOutage = false;
+      for (const p of all)
+        await expect(p.locator(".game-shell")).toHaveAttribute(
+          "data-connected",
+          "connected",
+          { timeout: 25000 },
+        );
+      expect(
+        (await states()).players.map((p) => ({ id: p.id, color: p.color })),
+      ).toEqual(beforeOutage);
+      results.network.totalOutageRecovered = true;
+      console.log(
+        "Dois relays locais recuperados; lugares/cores preservados, seguindo a partida.",
+      );
+    }
     await noOverflow(host, `escolha de cor ${count}`);
     await screenshot(host, `cores-${count}`);
     if (count === 3) {
@@ -461,7 +781,42 @@ try {
       beforeManual.players.map((p) => p.id),
     );
     expect((await states()).phase).toBe("lobby");
+    const hostOptions = host.getByRole("button", { name: "Opções da partida" });
+    const vibration = host.getByRole("switch", { name: "Vibração" });
+    const closeHostOptions = host
+      .getByRole("dialog", { name: "No seu ritmo" })
+      .getByRole("button", { name: "Fechar", exact: true });
+    await hostOptions.click();
+    await expect(vibration).toHaveAttribute("aria-checked", "true");
+    await closeHostOptions.click();
+
     await host.getByRole("button", { name: "Começar a partida" }).click();
+    await expect
+      .poll(() => host.evaluate(() => window.fixtureVibrations.length))
+      .toBeGreaterThan(0);
+
+    await hostOptions.click();
+    const preferenceTab = await host.context().newPage();
+    try {
+      await preferenceTab.goto(url());
+      await preferenceTab.evaluate(() =>
+        localStorage.setItem("dizisso.vibration", "false"),
+      );
+      await expect(vibration).toHaveAttribute("aria-checked", "false");
+    } finally {
+      await preferenceTab.close();
+    }
+    await vibration.click();
+    await expect(vibration).toHaveAttribute("aria-checked", "true");
+    await vibration.click();
+    await expect(vibration).toHaveAttribute("aria-checked", "false");
+    expect(
+      await host.evaluate(() => localStorage.getItem("dizisso.vibration")),
+    ).toBe("false");
+    await closeHostOptions.click();
+    await host.evaluate(() => {
+      window.fixtureVibrations.length = 0;
+    });
     const rounds = process.env.E2E_ROUNDS
       ? Number(process.env.E2E_ROUNDS)
       : process.env.E2E_QUICK
@@ -478,6 +833,10 @@ try {
       console.log(`Cenário ${count}: rodada ${turn + 1}.`);
       let state = await states();
       expect(state.phase).toBe("clue");
+      await expect(
+        host.getByRole("button", { name: "Ver tabuleiro" }),
+      ).toBeVisible();
+      expect(await host.evaluate(() => window.fixtureVibrations)).toEqual([]);
       actualRounds++;
       const storyteller = state.players[state.narratorIndex];
       const narrator = byId.get(storyteller.id);
@@ -807,6 +1166,9 @@ try {
         expect(
           (await states()).players.map((p) => ({ id: p.id, color: p.color })),
         ).toEqual(chosenColors);
+        await hostOptions.click();
+        await expect(vibration).toHaveAttribute("aria-checked", "false");
+        await closeHostOptions.click();
         hostRestored = true;
         await expect
           .poll(
@@ -896,8 +1258,9 @@ try {
   }
   expect(results.network.plaintextLeaks).toBe(0);
   expect(results.errors).toEqual([]);
+  expect(results.cspUnexpected).toEqual([]);
   console.log(
-    "Navegador: testes passaram; zero erros JS e zero mãos/votos em texto aberto no relay.",
+    "Navegador: testes passaram; zero erros JS, zero violações CSP inesperadas e zero mãos/votos em texto aberto no relay.",
   );
 } catch (error) {
   results.failure = error.message;

@@ -13,6 +13,8 @@ Não há sorteio de carta durante a votação. A mesa é embaralhada uma vez, nu
 ## Rede e armazenamento
 
 - `network/crypto.ts`: código, PBKDF2, AES-GCM, ECDH e HKDF.
+- `network/channel.ts`: prova de sessão, contexto autenticado e janela de replay.
+- `network/protocol.ts`: estruturas e validação em tempo de execução.
 - `network/relay.ts`: transporte MQTT por WebSocket TLS, dois caminhos, inscrição e deduplicação.
 - `network/room.ts`: autenticação, idempotência, ações, projeções, heartbeat e reconexão.
 - `network/storage.ts`: sessão individual e snapshot exclusivo do organizador em localStorage. Nunca importar esses dados de outro projeto.
