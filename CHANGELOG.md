@@ -35,6 +35,10 @@ Mudanças relevantes do Dizisso serão registradas aqui. O projeto utiliza numer
 
 - Avisos consecutivos não somem antes da hora; o aviso de cópia manual também desaparece (#40).
 
+### Acessibilidade
+
+- As cartas abertas anunciam a descrição da ilustração na imagem e no botão de ampliar (#54).
+
 ## 1.0.0 — versão inicial (versão declarada no package.json)
 
 ### Adicionado

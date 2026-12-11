@@ -241,12 +241,13 @@ export function Card({
         <i />
       </div>
     );
+  const description = card?.description?.trim();
   return (
     <div className={`playing-card ${className}`} data-card-id={cardId}>
       {card?.file && image.status === "ready" ? (
         <img
           src={image.src}
-          alt="Carta ilustrada"
+          alt={description || "Carta ilustrada"}
           draggable="false"
           onError={() => failCardImage(cardId, image.src)}
         />
@@ -277,7 +278,7 @@ export function Card({
         <button
           type="button"
           className="card-open"
-          aria-label={label}
+          aria-label={description ? `${label}. ${description}` : label}
           onClick={onActivate}
         />
       )}
