@@ -231,6 +231,56 @@ try {
     return p;
   };
   if (!live) {
+    const wakePage = await page();
+    await wakePage.addInitScript(() => {
+      const wake = { pending: [], releases: 0, requests: 0 };
+      window.fixtureWake = wake;
+      Object.defineProperty(document, "visibilityState", { value: "visible" });
+      Object.defineProperty(navigator, "wakeLock", {
+        value: {
+          request: () => {
+            wake.requests++;
+            return new Promise((resolve, reject) => wake.pending.push({ resolve, reject }));
+          },
+        },
+      });
+      wake.grant = () => {
+        wake.pending.shift().resolve({
+          released: false,
+          async release() {
+            this.released = true;
+            wake.releases++;
+          },
+        });
+      };
+    });
+    await wakePage.goto(url());
+    await wakePage.getByLabel("Seu nome").fill("Ensaio de tela");
+    await wakePage
+      .getByRole("button", { name: "Criar sala e convidar" })
+      .click();
+    await expect
+      .poll(() => wakePage.evaluate(() => window.fixtureWake.requests))
+      .toBe(1);
+    await wakePage.evaluate(() =>
+      document.dispatchEvent(new Event("visibilitychange")),
+    );
+    expect(await wakePage.evaluate(() => window.fixtureWake.requests)).toBe(1);
+    await wakePage.evaluate(() => window.fixtureWake.pending.shift().reject());
+    await expect
+      .poll(() => wakePage.evaluate(() => window.fixtureWake.requests))
+      .toBe(2);
+    await wakePage.locator(".game-header .brand").click();
+    await wakePage
+      .getByRole("button", { name: "Sair e guardar lugar" })
+      .click();
+    await expect(wakePage.getByLabel("Seu nome")).toBeVisible();
+    await wakePage.evaluate(() => window.fixtureWake.grant());
+    await expect
+      .poll(() => wakePage.evaluate(() => window.fixtureWake.releases))
+      .toBe(1);
+    await wakePage.context().close();
+
     const toastPage = await page();
     await toastPage.addInitScript(() => {
       window.fixtureClipboard = { count: 0, fail: false };

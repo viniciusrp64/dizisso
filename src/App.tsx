@@ -13,6 +13,7 @@ import { clearSession, readSession, type Session } from "./network/storage";
 import { eraseLocalData } from "./network/retention";
 import { formatCode, normalizeCode } from "./network/crypto";
 import { useClock } from "./hooks/useClock";
+import { useScreenWakeLock } from "./hooks/useScreenWakeLock";
 import { useSound } from "./hooks/useSound";
 import { Board, currentMovement, movementText, Pawn } from "./components/Board";
 import { Card } from "./components/Card";
@@ -30,11 +31,6 @@ const initialState: RoomUpdate = {
   message: "",
   relays: { connected: 0, total: 2 },
   pending: false,
-};
-type WakeLock = {
-  release: () => Promise<void>;
-  released: boolean;
-  addEventListener: (type: string, fn: () => void) => void;
 };
 function ScoreStrip({
   view,
@@ -171,7 +167,7 @@ export default function App() {
   }, [toast]);
   const [leaving, setLeaving] = useState(false);
   const [confirmAction, setConfirmAction] = useState<Action | null>(null);
-  const wakeLock = useRef<WakeLock | null>(null);
+  useScreenWakeLock(room);
   const { view } = state;
   const now = useClock(view?.serverTime);
   const sound = useSound();
@@ -259,32 +255,6 @@ export default function App() {
       setBusy(false);
     }
   };
-  const requestWake = async () => {
-    if (
-      document.visibilityState !== "visible" ||
-      !roomRef.current ||
-      (wakeLock.current && !wakeLock.current.released)
-    )
-      return;
-    try {
-      const nav = navigator as Navigator & {
-        wakeLock?: { request: (type: string) => Promise<WakeLock> };
-      };
-      wakeLock.current = (await nav.wakeLock?.request("screen")) ?? null;
-    } catch {
-      /* Recurso opcional; sem bloquear a partida. */
-    }
-  };
-  useEffect(() => {
-    if (!room) return;
-    void requestWake();
-    document.addEventListener("visibilitychange", requestWake);
-    return () => {
-      document.removeEventListener("visibilitychange", requestWake);
-      void wakeLock.current?.release();
-      wakeLock.current = null;
-    };
-  }, [room]);
   useEffect(
     () => () => {
       roomRef.current?.close();
