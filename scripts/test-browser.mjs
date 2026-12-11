@@ -93,6 +93,23 @@ const noOverflow = async (page, label) => {
     `${label}: sem transbordamento horizontal`,
   ).toBeLessThanOrEqual(dims.width + 1);
 };
+const contrastRatio = (first, second) => {
+  const luminance = (color) => {
+    const channels = color
+      .match(/\d+(?:\.\d+)?/g)
+      .slice(0, 3)
+      .map(Number);
+    const [red, green, blue] = channels.map((value) => {
+      const channel = value / 255;
+      return channel <= 0.04045
+        ? channel / 12.92
+        : ((channel + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  };
+  const values = [luminance(first), luminance(second)];
+  return (Math.max(...values) + 0.05) / (Math.min(...values) + 0.05);
+};
 const centralFits = async (page, label) => {
   for (const viewport of [
     { width: 1920, height: 1080 },
@@ -452,6 +469,20 @@ try {
   results.modalDismissalVerified = true;
   const visual = await page(1440, 1000);
   await visual.goto(url());
+  const inputColors = await visual.getByLabel("Seu nome").evaluate((input) => {
+    const style = getComputedStyle(input);
+    return {
+      border: style.borderTopColor,
+      background: style.backgroundColor,
+      placeholder: getComputedStyle(input, "::placeholder").color,
+    };
+  });
+  expect(
+    contrastRatio(inputColors.border, inputColors.background),
+  ).toBeGreaterThanOrEqual(3);
+  expect(
+    contrastRatio(inputColors.placeholder, inputColors.background),
+  ).toBeGreaterThanOrEqual(4.5);
   await expect(
     visual.getByRole("heading", { name: /Uma pista/ }),
   ).toBeVisible();
@@ -841,6 +872,42 @@ try {
       const storyteller = state.players[state.narratorIndex];
       const narrator = byId.get(storyteller.id);
       await expect(narrator.locator(".hand-screen")).toBeVisible();
+      if (turn === 0) {
+        await expect(narrator.getByLabel("Sua pista")).toHaveCSS(
+          "border-top-color",
+          "rgb(96, 143, 132)",
+        );
+        const carousel = narrator.locator(".hand-screen .carousel");
+        const inactiveDot = narrator
+          .locator(".hand-screen .carousel-dots button")
+          .nth(1);
+        const bounds = await inactiveDot.boundingBox();
+        expect(bounds.width).toBeGreaterThanOrEqual(24);
+        expect(bounds.height).toBeGreaterThanOrEqual(24);
+        const colors = await inactiveDot.evaluate((dot) => [
+          getComputedStyle(dot, "::after").backgroundColor,
+          getComputedStyle(document.documentElement).backgroundColor,
+        ]);
+        expect(contrastRatio(...colors)).toBeGreaterThanOrEqual(3);
+
+        await carousel.evaluate((element) => {
+          const scrollTo = element.scrollTo.bind(element);
+          element.scrollTo = (options) => {
+            element.dataset.scrollMode = options.behavior;
+            scrollTo(options);
+          };
+        });
+        await narrator.emulateMedia({ reducedMotion: "reduce" });
+        await narrator
+          .getByRole("button", { name: "Próxima carta", exact: true })
+          .click();
+        await expect(carousel).toHaveAttribute("data-scroll-mode", "auto");
+        await narrator.emulateMedia({ reducedMotion: "no-preference" });
+        await narrator
+          .getByRole("button", { name: "Carta anterior", exact: true })
+          .click();
+        await expect(carousel).toHaveAttribute("data-scroll-mode", "smooth");
+      }
       if (count === 3 && turn === 0 && !live) {
         const pattern = `**/assets/cards/carta-${String(storyteller.hand[0]).padStart(3, "0")}.webp*`;
         await narrator.route(pattern, (route) => route.abort());

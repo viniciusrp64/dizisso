@@ -29,6 +29,7 @@ Mudanças relevantes do Dizisso serão registradas aqui. O projeto utiliza numer
 - Instruções de agentes e continuidade de manutenção removidas do versionamento; configuração de manutenção permanece local.
 
 - Estrutura de governança para contribuições: código de conduta, formulários de issues e modelo de pull request.
+- O carrossel respeita a preferência de movimento reduzido. Os controles têm alvos maiores, e os pontos e campos de entrada têm mais contraste (#56).
 - Documentação preparada para contribuições externas.
 
 ### Experiência de uso

@@ -44,7 +44,9 @@ export function Carousel({
         left:
           item.offsetLeft -
           (scroller.current.clientWidth - item.clientWidth) / 2,
-        behavior: "smooth",
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "auto"
+          : "smooth",
       });
     setIndex(next);
     onSelect(next);

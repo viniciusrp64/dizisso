@@ -226,7 +226,7 @@ svg {
   width: 100%;
   min-height: 54px;
   background: #102e35;
-  border: 1px solid #a9c9ba40;
+  border: 1px solid #608f84;
   border-radius: 11px;
   color: var(--ink);
   padding: 13px 15px;
@@ -235,7 +235,7 @@ svg {
 }
 .field input::placeholder,
 .clue-field input::placeholder {
-  color: #adc3b885;
+  color: var(--muted);
 }
 .field input:focus,
 .clue-field input:focus {

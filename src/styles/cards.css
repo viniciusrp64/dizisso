@@ -211,6 +211,7 @@
 }
 .carousel-arrow {
   border-color: #a8c4af30;
+  flex: 0 0 39px;
   width: 39px;
   height: 39px;
 }
@@ -219,11 +220,15 @@
 }
 .carousel-dots {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
+  min-width: 0;
   gap: 2px;
 }
 .carousel-dots button {
-  width: 17px;
+  flex: 0 0 24px;
+  width: 24px;
   height: 32px;
   padding: 0;
   display: grid;
@@ -236,7 +241,7 @@
   content: "";
   width: 5px;
   height: 5px;
-  background: #adc4b865;
+  background: var(--muted);
   border-radius: 50%;
   transition:
     background 0.2s,
