@@ -18,14 +18,14 @@ README, PRIVACY e tela Sobre descrevem armazenamento local, host confiável e me
 
 ## Validação de entrega
 
-A primeira passagem cobre identidade, interface, documentação e licenças. A segunda confere referências, links, retomada, dados de exemplo e testes. Uma revisão independente é solicitada após essas passagens. CI e publicação devem ficar verdes antes da entrega; o resultado final fica no registro de continuidade do ambiente mantenedor.
+A primeira passagem cobre identidade, interface, documentação e licenças. A segunda confere referências, links, retomada, dados de exemplo e testes. Uma revisão independente é solicitada após essas passagens. CI e publicação devem ficar verdes antes da entrega.
 
 ## Duas passagens concluídas
 
 1. Identidade em títulos, cabeçalho, tabuleiro, verso, favicon, manual e metadados; créditos discretos e tela Sobre. MIT padrão, escopo das artes/fontes e avisos de 50 pacotes de produção. README organizado do uso à parte técnica.
 2. Referências restantes revisadas: marca antiga apenas em protocolo, compatibilidade e fixtures. Caminhos de manutenção removidos da documentação de uso e fallback de navegador tornado portátil. Links locais e quatro capturas atuais conferidos. Migração com snapshot de host real de teste preservou retomada; a marcação de migração impede restaurar sessão antiga após saída.
 
-44 testes/typecheck, assets, build e sessões locais de 3 e 10 jogadores (duas rodadas cada) passaram. Campanhas cobriram central, gestos, imagem com erro/recarga, reconexão, migração do host e queda do relay primário. Screenshots usam jogadores fictícios. Revisão independente final executada: não encontrou outros bloqueios de marca/licenças/documentação. Identificou a borda de quota descrita abaixo, corrigida com dois testes adicionais (46 testes/typecheck passaram). O revisor repetiu os dois casos com armazenamento limitado e aprovou a correção, sem achados materiais pendentes. Resultados finais de CI e publicação são rastreados na [PR #7](https://github.com/viniciusrp64/dizisso/pull/7) e nos workflows do repositório; a visibilidade deve permanecer privada até decisão do dono.
+44 testes/typecheck, assets, build e sessões locais de 3 e 10 jogadores (duas rodadas cada) passaram. Campanhas cobriram central, gestos, imagem com erro/recarga, reconexão, migração do host e queda do relay primário. Screenshots usam jogadores fictícios. Revisão independente final executada: não encontrou outros bloqueios de marca/licenças/documentação. Identificou a borda de quota descrita abaixo, corrigida com dois testes adicionais (46 testes/typecheck passaram). O revisor repetiu os dois casos com armazenamento limitado e aprovou a correção, sem achados materiais pendentes. Resultados finais de CI e publicação são rastreados na [PR #7](https://github.com/viniciusrp64/dizisso/pull/7) e nos workflows do repositório.
 
 ### Retomada com armazenamento cheio
 

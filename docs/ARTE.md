@@ -6,7 +6,7 @@ São **120 imagens independentes**, uma por carta. Proporção vertical **2:3**,
 
 As cenas devem variar, mas manter linguagem visual consistente. Motivos que atravessam assuntos diferentes permitem que várias cartas combinem com uma pista. Evitar tanto 120 imagens completamente desconexas quanto conjuntos de cartas quase idênticas.
 
-Prompt fornecido ao dono no início:
+Especificação artística original:
 
 > Crie um baralho original de 120 ilustrações para um jogo de associação de ideias e pistas ambíguas. Entregue cada imagem separadamente, nomeada de carta-001.webp a carta-120.webp, em proporção vertical 2:3, idealmente 1024 × 1536.
 >
@@ -29,9 +29,8 @@ O manifesto entregue pelo artista pode ser uma lista ou objeto com campo `cards`
 Na sua cópia do repositório, ajuste o caminho da pasta de imagens:
 
 ```bash
-# Entre no projeto e configure o Node.
+# Entre no projeto com Node.js e npm disponíveis.
 cd dizisso
-export PATH=$HOME/.local/node/bin:$PATH
 
 # Importe as imagens da pasta escolhida.
 npm run cards:import -- /caminho/para/as/cartas

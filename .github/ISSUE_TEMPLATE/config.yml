@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Reportar uma vulnerabilidade
+    url: https://github.com/viniciusrp64/dizisso/security/policy
+    about: Consulte a política de segurança para enviar um relato privado. Não publique detalhes de exploração em issues.

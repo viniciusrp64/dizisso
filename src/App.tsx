@@ -1,10 +1,16 @@
-import { readBrandValue, writeBrandValue } from "./network/compat";
+import {
+  browserStorage,
+  readBrandValue,
+  WIRE_NAMESPACE,
+  writeBrandValue,
+} from "./network/compat";
 import { useEffect, useRef, useState } from "react";
 import { CARD_IDS, provisionalDeck } from "./cards";
 import { COLORS, type Action, type View } from "./engine/types";
 import { displayedScore } from "./engine/game";
 import { Room, type RoomUpdate } from "./network/room";
 import { clearSession, readSession, type Session } from "./network/storage";
+import { eraseLocalData } from "./network/retention";
 import { formatCode, normalizeCode } from "./network/crypto";
 import { useClock } from "./hooks/useClock";
 import { useSound } from "./hooks/useSound";
@@ -135,6 +141,16 @@ export default function App() {
   const [saved, setSaved] = useState<Session | null>(() => readSession());
   const [room, setRoom] = useState<Room | null>(null);
   const roomRef = useRef<Room | null>(null);
+  useEffect(() => {
+    const erased = (event: StorageEvent) => {
+      if (event.key !== "dizisso.erase.v1" || !event.newValue) return;
+      setSaved(null);
+      // A home tab must not keep a cached resume token/name after another tab erased it.
+      if (!roomRef.current) location.replace(location.pathname);
+    };
+    window.addEventListener("storage", erased);
+    return () => window.removeEventListener("storage", erased);
+  }, []);
   const [state, setState] = useState<RoomUpdate>(initialState);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -144,13 +160,46 @@ export default function App() {
   const [boardOpen, setBoardOpen] = useState(false);
   const [zoom, setZoom] = useState<number | null>(null);
   const [screen, setScreen] = useState(false);
-  const [toast, setToast] = useState("");
+  const [toast, setToast] = useState<{
+    message: string;
+    duration: number;
+  } | null>(null);
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), toast.duration);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
   const [leaving, setLeaving] = useState(false);
   const [confirmAction, setConfirmAction] = useState<Action | null>(null);
   const wakeLock = useRef<WakeLock | null>(null);
   const { view } = state;
   const now = useClock(view?.serverTime);
   const sound = useSound();
+  const [vibration, setVibration] = useState(
+    () => readBrandValue("vibration") !== "false",
+  );
+  useEffect(() => {
+    const syncVibration = (event: StorageEvent) => {
+      if (event.storageArea !== browserStorage()) return;
+      if (
+        event.key === null ||
+        event.key === "dizisso.vibration" ||
+        event.key === `${WIRE_NAMESPACE}.vibration`
+      )
+        setVibration(readBrandValue("vibration") !== "false");
+    };
+    window.addEventListener("storage", syncVibration);
+    return () => window.removeEventListener("storage", syncVibration);
+  }, []);
+  const toggleVibration = () => {
+    const enabled = !vibration;
+    setVibration(enabled);
+    try {
+      writeBrandValue("vibration", String(enabled));
+    } catch {
+      // A preferência ainda funciona nesta aba quando o armazenamento falha.
+    }
+  };
   const rawCode = normalizeCode(
     new URLSearchParams(location.search).get("sala") ?? "",
   );
@@ -161,9 +210,8 @@ export default function App() {
     sound.prime();
     roomRef.current?.send(action);
   };
-  const notify = (message: string) => {
-    setToast(message);
-    setTimeout(() => setToast(""), 3500);
+  const notify = (message: string, duration = 3500) => {
+    setToast({ message, duration });
   };
   const copy = async (text: string) => {
     try {
@@ -174,7 +222,7 @@ export default function App() {
           : "Código copiado!",
       );
     } catch {
-      setToast(`Copie: ${text}`);
+      notify(`Copie: ${text}`, 8000);
     }
   };
   const attach = async (factory: () => Promise<Room>) => {
@@ -201,6 +249,7 @@ export default function App() {
       const url = new URL(location.href);
       url.searchParams.delete("sala");
       url.searchParams.delete("screen");
+      url.hash = "";
       history.replaceState(null, "", url.href);
     } catch (e) {
       setError(
@@ -252,7 +301,11 @@ export default function App() {
   useEffect(() => {
     if (!view || ["lobby", "finished"].includes(view.phase)) return;
     sound.chime(view.phase === "reveal");
-    if (document.visibilityState === "visible" && navigator.vibrate)
+    if (
+      vibration &&
+      document.visibilityState === "visible" &&
+      navigator.vibrate
+    )
       navigator.vibrate(
         view.phase === "clue" && view.me?.id === view.narratorId
           ? [70, 50, 70]
@@ -292,11 +345,15 @@ export default function App() {
   };
   const showFinal = view?.phase === "finished";
   const displayScreen = (value: boolean) => {
-    if (room)
-      writeBrandValue(
-        `display.${room.session.code}`,
-        value ? "screen" : "hand",
-      );
+    try {
+      if (room)
+        writeBrandValue(
+          `display.${room.session.code}`,
+          value ? "screen" : "hand",
+        );
+    } catch {
+      /* Display mode can still change without local persistence. */
+    }
     setScreen(value);
   };
   if (!room)
@@ -314,10 +371,31 @@ export default function App() {
             setError("O código da sala tem 8 caracteres.");
             return;
           }
-          void attach(() => Room.join(code, name, asScreen, setState));
+          const pin =
+            code === rawCode
+              ? new URLSearchParams(location.hash.slice(1)).get("host")
+              : null;
+          if (pin !== null && !/^[a-f0-9]{64}$/.test(pin)) {
+            setError(
+              "O convite está incompleto. Peça outro link ao organizador.",
+            );
+            return;
+          }
+          void attach(() =>
+            Room.join(code, name, asScreen, setState, pin ?? undefined),
+          );
         }}
         onResume={() => {
           if (saved) void attach(() => Room.resume(saved, setState));
+        }}
+        onErase={() => {
+          if (!eraseLocalData()) {
+            setError(
+              "O navegador bloqueou a remoção. Apague os dados deste site nas configurações do navegador.",
+            );
+            return;
+          }
+          location.replace(location.pathname);
         }}
       />
     );
@@ -343,7 +421,15 @@ export default function App() {
         </a>
         <button
           className="room-code"
-          onClick={() => copy(invitation(room.session.code))}
+          onClick={() =>
+            copy(
+              invitation(
+                room.session.code,
+                false,
+                room.session.hostFingerprint,
+              ),
+            )
+          }
           aria-label="Copiar convite da sala"
         >
           <span>SALA</span>
@@ -421,6 +507,7 @@ export default function App() {
               online={state.connection === "connected"}
               pending={state.pending}
               onRules={() => setRules(true)}
+              hostFingerprint={room.session.hostFingerprint}
             />
           ) : showFinal ? (
             <Podium view={view} send={send} now={now} />
@@ -613,14 +700,51 @@ export default function App() {
                 className={`switch-indicator ${sound.enabled ? "on" : ""}`}
               />
             </button>
-            <button onClick={() => copy(invitation(room.session.code))}>
+            <button
+              type="button"
+              role="switch"
+              aria-label="Vibração"
+              aria-checked={vibration}
+              onClick={toggleVibration}
+            >
+              <Icon name="vibration" />
+              <span>
+                <b>Vibração</b>
+                <small>Vibrações ao mudar de etapa.</small>
+              </span>
+              <span
+                className={`switch-indicator ${vibration ? "on" : ""}`}
+                aria-hidden="true"
+              />
+            </button>
+            <button
+              onClick={() =>
+                copy(
+                  invitation(
+                    room.session.code,
+                    false,
+                    room.session.hostFingerprint,
+                  ),
+                )
+              }
+            >
               <Icon name="copy" />
               <span>
                 <b>Convidar a turma</b>
                 <small>Copiar o link desta sala.</small>
               </span>
             </button>
-            <button onClick={() => copy(invitation(room.session.code, true))}>
+            <button
+              onClick={() =>
+                copy(
+                  invitation(
+                    room.session.code,
+                    true,
+                    room.session.hostFingerprint,
+                  ),
+                )
+              }
+            >
               <Icon name="expand" />
               <span>
                 <b>Link para uma TV</b>
@@ -854,7 +978,7 @@ export default function App() {
       )}
       {toast && (
         <div className="toast" role="status">
-          {toast}
+          {toast.message}
         </div>
       )}
     </main>
