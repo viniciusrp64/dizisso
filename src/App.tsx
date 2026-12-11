@@ -501,6 +501,9 @@ export default function App() {
             </section>
           ) : view.phase === "lobby" ? (
             <Lobby
+              onRemovePlayer={(playerId) =>
+                setConfirmAction({ type: "remove", playerId })
+              }
               view={view}
               send={send}
               copy={copy}
@@ -950,9 +953,11 @@ export default function App() {
         >
           <p>
             {confirmAction.type === "remove"
-              ? view && view.players.length <= 3
-                ? "Restarão menos de três jogadores e a partida será encerrada, sem declarar vencedor."
-                : "A pessoa sai do tabuleiro. Uma rodada ainda não pontuada será cancelada sem pontos; pontos já revelados serão mantidos. A vez passa para a próxima pessoa e o jogo continua."
+              ? view?.phase === "lobby"
+                ? "Essa pessoa será retirada da sala de espera."
+                : view && view.players.length <= 3
+                  ? "Restarão menos de três jogadores e a partida será encerrada, sem declarar vencedor."
+                  : "A pessoa sai do tabuleiro. Uma rodada ainda não pontuada será cancelada sem pontos; pontos já revelados serão mantidos. A vez passa para a próxima pessoa e o jogo continua."
               : confirmAction.type === "assist"
                 ? "O jogo vai escolher uma carta ou voto ao acaso para a pessoa desconectada. Ela poderá retomar depois."
                 : "As cartas já enviadas vão para o descarte, ninguém pontua e a vez passa para a próxima pessoa."}

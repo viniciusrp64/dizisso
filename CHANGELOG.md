@@ -28,6 +28,8 @@ Mudanças relevantes do Dizisso serão registradas aqui. O projeto utiliza numer
 
 - Instruções de agentes e continuidade de manutenção removidas do versionamento; configuração de manutenção permanece local.
 
+- A sala de espera confirma a retirada de cada jogador e informa quando a partida ainda não pode começar (#50).
+
 - Estrutura de governança para contribuições: código de conduta, formulários de issues e modelo de pull request.
 - Documentação preparada para contribuições externas.
 

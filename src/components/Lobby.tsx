@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import type { Action, View } from "../engine/types";
 import { COLORS } from "../engine/types";
@@ -28,6 +29,7 @@ export function Lobby({
   online,
   pending,
   onRules,
+  onRemovePlayer,
   hostFingerprint,
 }: {
   view: View;
@@ -36,9 +38,22 @@ export function Lobby({
   online: boolean;
   pending: boolean;
   onRules: () => void;
+  onRemovePlayer: (playerId: string) => void;
   hostFingerprint?: string;
 }) {
   const me = view.players.find((p) => p.id === view.me?.id);
+  const startReasonId = useId();
+  const disconnected = view.players.find((player) => !player.connected);
+  const startReason =
+    view.players.length < 3
+      ? "São necessárias pelo menos três pessoas para começar."
+      : !online
+        ? "Aguardando a conexão da sala."
+        : disconnected
+          ? `Aguardando ${disconnected.name} reconectar.`
+          : pending
+            ? "Aguardando a confirmação da última ação."
+            : "";
   return (
     <section className="lobby-layout">
       <div className="lobby-invite">
@@ -172,7 +187,7 @@ export function Lobby({
               {view.isOwner && player.id !== view.me?.id && (
                 <button
                   className="icon-button remove-player"
-                  onClick={() => send({ type: "remove", playerId: player.id })}
+                  onClick={() => onRemovePlayer(player.id)}
                   aria-label={`Retirar ${player.name}`}
                 >
                   <Icon name="close" />
@@ -190,19 +205,25 @@ export function Lobby({
           </div>
         )}
         {view.isOwner ? (
-          <button
-            className="button primary lobby-start"
-            onClick={() => send({ type: "start" })}
-            disabled={
-              view.players.length < 3 ||
-              !view.players.every((p) => p.connected) ||
-              !online ||
-              pending
-            }
-          >
-            <Icon name="sparkle" />
-            Começar a partida
-          </button>
+          <>
+            <button
+              className="button primary lobby-start"
+              onClick={() => send({ type: "start" })}
+              disabled={Boolean(startReason)}
+              aria-describedby={startReason ? startReasonId : undefined}
+            >
+              <Icon name="sparkle" />
+              Começar a partida
+            </button>
+            <p
+              id={startReasonId}
+              className="lobby-hint"
+              role="status"
+              hidden={!startReason}
+            >
+              {startReason}
+            </p>
+          </>
         ) : (
           <div className="waiting-note">
             <span className="pulse-orbit" />
