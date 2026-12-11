@@ -523,6 +523,29 @@ try {
       `Cenário ${count}: criando sala e pareando aparelhos sem WebRTC.`,
     );
     const host = await page(390, 844);
+    const checkClock = count === 3 && !live;
+    if (checkClock) {
+      await host.addInitScript(() => {
+        const set = window.setInterval.bind(window);
+        const clear = window.clearInterval.bind(window);
+        const fast = new Set();
+        window.fixtureFastClock = { started: 0, active: 0 };
+        window.setInterval = (callback, delay, ...args) => {
+          const timer = set(callback, delay, ...args);
+          if (delay === 100) {
+            fast.add(timer);
+            window.fixtureFastClock.started++;
+            window.fixtureFastClock.active = fast.size;
+          }
+          return timer;
+        };
+        window.clearInterval = (timer) => {
+          if (fast.delete(timer)) window.fixtureFastClock.active = fast.size;
+          clear(timer);
+        };
+      });
+    }
+    const readClock = () => host.evaluate(() => window.fixtureFastClock);
     await host.addInitScript(() => {
       window.fixtureVibrations = [];
       Object.defineProperty(document, "visibilityState", { value: "visible" });
@@ -535,6 +558,8 @@ try {
     });
     await host.goto(url());
     await host.getByLabel("Seu nome").fill("Pessoa 1");
+    if (checkClock)
+      expect(await readClock()).toEqual({ started: 0, active: 0 });
     await host.getByRole("button", { name: "Criar sala e convidar" }).click();
     await expect(host.locator(".game-shell")).toHaveAttribute(
       "data-connected",
@@ -781,6 +806,8 @@ try {
       beforeManual.players.map((p) => p.id),
     );
     expect((await states()).phase).toBe("lobby");
+    if (checkClock)
+      expect(await readClock()).toEqual({ started: 0, active: 0 });
     const hostOptions = host.getByRole("button", { name: "Opções da partida" });
     const vibration = host.getByRole("switch", { name: "Vibração" });
     const closeHostOptions = host
@@ -1039,6 +1066,8 @@ try {
         "data-phase",
         "reveal",
       );
+      if (checkClock)
+        await expect.poll(async () => (await readClock()).active).toBe(1);
       state = await states();
       for (const p of all) {
         await expect(p.locator(".game-shell")).toHaveAttribute(
@@ -1079,6 +1108,8 @@ try {
         exact: true,
       });
       await expect(next).toBeVisible({ timeout: 90000 });
+      if (checkClock)
+        await expect.poll(async () => (await readClock()).active).toBe(0);
       for (const guest of [...byId.values()].filter((p) => p !== host)) {
         await expect(
           guest.getByRole("button", {

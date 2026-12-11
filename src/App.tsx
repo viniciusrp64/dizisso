@@ -173,7 +173,11 @@ export default function App() {
   const [confirmAction, setConfirmAction] = useState<Action | null>(null);
   const wakeLock = useRef<WakeLock | null>(null);
   const { view } = state;
-  const now = useClock(view?.serverTime);
+  const presentation = !!view && view.phase === "reveal";
+  const now = useClock(
+    view?.serverTime,
+    presentation ? view.result?.endsAt : undefined,
+  );
   const sound = useSound();
   const [vibration, setVibration] = useState(
     () => readBrandValue("vibration") !== "false",
@@ -203,7 +207,6 @@ export default function App() {
   const rawCode = normalizeCode(
     new URLSearchParams(location.search).get("sala") ?? "",
   );
-  const presentation = !!view && view.phase === "reveal";
   const presentationDone = !!view?.result && now >= view.result.endsAt;
   const move = view ? currentMovement(view, now) : undefined;
   const send = (action: Action) => {

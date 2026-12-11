@@ -1,15 +1,21 @@
-import { useEffect, useRef, useState } from "react";
-export function useClock(serverTime?: number) {
-  const offset = useRef(0);
-  const [now, setNow] = useState(Date.now());
+import { useEffect, useState } from "react";
+
+export function useClock(serverTime?: number, tickUntil?: number) {
+  const [now, setNow] = useState(() => serverTime ?? Date.now());
+
   useEffect(() => {
-    if (serverTime) offset.current = serverTime - Date.now();
-  }, [serverTime]);
-  useEffect(() => {
-    const tick = () => setNow(Date.now() + offset.current);
-    tick();
-    const timer = setInterval(tick, 100);
+    const localNow = Date.now();
+    const initial = serverTime ?? localNow;
+    const offset = initial - localNow;
+    setNow(initial);
+    if (tickUntil === undefined || initial >= tickUntil) return;
+
+    const timer = setInterval(() => {
+      const next = Date.now() + offset;
+      setNow(next);
+      if (next >= tickUntil) clearInterval(timer);
+    }, 100);
     return () => clearInterval(timer);
-  }, []);
+  }, [serverTime, tickUntil]);
   return now;
 }

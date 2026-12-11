@@ -10,6 +10,7 @@ Mudanças relevantes do Dizisso serão registradas aqui. O projeto utiliza numer
 
 ### Corrigido
 
+- O relógio de animação atualiza a tela apenas até o fim da revelação (#45).
 - Cliques e toques no espaçamento interno dos modais não os fecham mais; o fundo externo, Escape e o botão de fechar continuam funcionando (#41).
 
 ### Segurança
