@@ -63,6 +63,12 @@ export function Icon({
         <path d="m11 4-6 5H2v6h3l6 5Zm5 5 6 6m0-6-6 6" />
       </>
     ),
+    vibration: (
+      <>
+        <rect x="8" y="3" width="8" height="18" rx="2" />
+        <path d="M3 8q2 4 0 8m18-8q-2 4 0 8" />
+      </>
+    ),
     eye: (
       <>
         <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12Z" />

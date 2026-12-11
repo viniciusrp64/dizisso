@@ -33,7 +33,7 @@ export async function roomCrypto(code: string) {
   const key = await crypto.subtle.deriveKey(
     {
       name: "PBKDF2",
-      salt: encoder.encode(`${WIRE_NAMESPACE}-room-v1`),
+      salt: encoder.encode(`${WIRE_NAMESPACE}-room-v2`),
       iterations: 120000,
       hash: "SHA-256",
     },
@@ -44,13 +44,13 @@ export async function roomCrypto(code: string) {
   );
   const digest = await crypto.subtle.digest(
     "SHA-256",
-    encoder.encode(`${WIRE_NAMESPACE}-v1/${code}`),
+    encoder.encode(`${WIRE_NAMESPACE}-v2/${code}`),
   );
   const topic = Array.from(new Uint8Array(digest))
     .map((n) => n.toString(16).padStart(2, "0"))
     .join("")
     .slice(0, 40);
-  return { key, topic: `${WIRE_NAMESPACE}/v1/${topic}` };
+  return { key, topic: `${WIRE_NAMESPACE}/v2/${topic}` };
 }
 export async function makeIdentity(saved?: {
   privateKey: JsonWebKey;
@@ -93,6 +93,7 @@ export async function sharedKey(
   privateKey: CryptoKey,
   publicJwk: JsonWebKey,
   code: string,
+  context = "legacy",
 ): Promise<CryptoKey> {
   const publicKey = await crypto.subtle.importKey(
     "jwk",
@@ -114,13 +115,23 @@ export async function sharedKey(
       name: "HKDF",
       hash: "SHA-256",
       salt: encoder.encode(code),
-      info: encoder.encode(`${WIRE_NAMESPACE}-private-channel-v1`),
+      info: encoder.encode(`${WIRE_NAMESPACE}-private-channel-v2/${context}`),
     },
     material,
     { name: "AES-GCM", length: 256 },
     false,
     ["encrypt", "decrypt"],
   );
+}
+/** Canonical coordinates: JWK ordering/optional metadata never change the pin. */
+export async function fingerprint(key: JsonWebKey): Promise<string> {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    encoder.encode(JSON.stringify(["EC", "P-256", key.x, key.y])),
+  );
+  return Array.from(new Uint8Array(digest), (n) =>
+    n.toString(16).padStart(2, "0"),
+  ).join("");
 }
 export async function seal(
   key: CryptoKey,

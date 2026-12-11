@@ -41,7 +41,11 @@ export function useSound() {
   const toggle = () => {
     prime();
     setEnabled((value) => {
-      writeBrandValue("sound", String(!value));
+      try {
+        writeBrandValue("sound", String(!value));
+      } catch {
+        /* Preference remains available in this tab when storage is blocked. */
+      }
       return !value;
     });
   };
