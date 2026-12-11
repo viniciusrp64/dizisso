@@ -10,6 +10,7 @@ Mudanças relevantes do Dizisso serão registradas aqui. O projeto utiliza numer
 
 ### Corrigido
 
+- A mão exibe as cartas ao lado da pista e do botão de envio em telas baixas na horizontal (#52).
 - Cliques e toques no espaçamento interno dos modais não os fecham mais; o fundo externo, Escape e o botão de fechar continuam funcionando (#41).
 
 ### Segurança

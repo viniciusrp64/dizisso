@@ -877,6 +877,21 @@ try {
         ).toBeEnabled();
       }
       await narrator.getByLabel("Sua pista").fill(`Era uma vez ${turn + 1}`);
+      if (count === 3 && turn === 0) {
+        const portrait = narrator.viewportSize();
+        const sendClue = narrator.getByRole("button", {
+          name: "Enviar carta e pista",
+          exact: true,
+        });
+        for (const width of [800, 740]) {
+          await narrator.setViewportSize({ width, height: 360 });
+          await narrator.evaluate(() => window.scrollTo(0, 0));
+          await expect(sendClue).toBeInViewport({ ratio: 1 });
+          await noOverflow(narrator, `mão em paisagem ${width}×360`);
+          await screenshot(narrator, `mao-paisagem-${width}`);
+        }
+        await narrator.setViewportSize(portrait);
+      }
       if (turn === 0) {
         await narrator
           .getByRole("button", { name: "Próxima carta", exact: true })
