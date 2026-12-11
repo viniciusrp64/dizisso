@@ -1,5 +1,7 @@
 # Segurança
 
+[Read this in English](SECURITY.en.md)
+
 Relatos são bem-vindos, sem prazo garantido de resposta. Este projeto pessoal não passou por auditoria independente de segurança e não deve ser usado para transmitir informações sensíveis.
 
 Se a opção **Security → Report a vulnerability** estiver disponível no GitHub, use o relato privado. Caso contrário, abra uma issue apenas pedindo um canal privado, sem detalhes de exploração ou dados pessoais, e aguarde o responsável indicar esse canal. Não publique tokens, snapshots de `localStorage`, chaves, códigos de salas em uso ou dados de terceiros.
