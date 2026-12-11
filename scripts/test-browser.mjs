@@ -577,6 +577,23 @@ try {
     let central;
     if (count === 10 || process.env.E2E_CENTRAL === "1") {
       central = await page(1920, 1080);
+      if (!live) {
+        await central.addInitScript(() => {
+          localStorage.setItem("dizisso.sound", "true");
+          const speech = { spoken: [], cancelled: 0 };
+          window.fixtureSpeech = speech;
+          Object.defineProperty(window, "speechSynthesis", {
+            value: {
+              speak(utterance) {
+                speech.spoken.push(utterance.lang);
+              },
+              cancel() {
+                speech.cancelled++;
+              },
+            },
+          });
+        });
+      }
       await central.goto(url(code, true));
       await central
         .getByRole("button", { name: "Entrar na sala", exact: true })
@@ -1079,6 +1096,14 @@ try {
         exact: true,
       });
       await expect(next).toBeVisible({ timeout: 90000 });
+      if (central && !live && turn === 0) {
+        await expect
+          .poll(() => central.evaluate(() => window.fixtureSpeech))
+          .toEqual({
+            spoken: state.result.movements.map(() => "pt-BR"),
+            cancelled: 0,
+          });
+      }
       for (const guest of [...byId.values()].filter((p) => p !== host)) {
         await expect(
           guest.getByRole("button", {
@@ -1101,6 +1126,11 @@ try {
         await screenshot(central, "central-pontos-10");
       }
       await next.click();
+      if (central && !live && turn === 0) {
+        await expect
+          .poll(() => central.evaluate(() => window.fixtureSpeech.cancelled))
+          .toBe(1);
+      }
       if (state.result.winners.length) {
         await expect(host.locator(".podium-screen")).toBeVisible();
         await screenshot(host, "podio-10");

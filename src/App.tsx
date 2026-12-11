@@ -172,6 +172,7 @@ export default function App() {
   const [leaving, setLeaving] = useState(false);
   const [confirmAction, setConfirmAction] = useState<Action | null>(null);
   const wakeLock = useRef<WakeLock | null>(null);
+  const lastSpokenMovement = useRef<number | null>(null);
   const { view } = state;
   const now = useClock(view?.serverTime);
   const sound = useSound();
@@ -204,6 +205,8 @@ export default function App() {
     new URLSearchParams(location.search).get("sala") ?? "",
   );
   const presentation = !!view && view.phase === "reveal";
+  const narrationEnabled =
+    presentation && screen && sound.enabled && "speechSynthesis" in window;
   const presentationDone = !!view?.result && now >= view.result.endsAt;
   const move = view ? currentMovement(view, now) : undefined;
   const send = (action: Action) => {
@@ -316,21 +319,27 @@ export default function App() {
     if (move) sound.chime();
   }, [move?.startsAt]);
   useEffect(() => {
+    if (!narrationEnabled) return;
+    return () => {
+      window.speechSynthesis.cancel();
+      lastSpokenMovement.current = null;
+    };
+  }, [narrationEnabled, room]);
+  useEffect(() => {
     if (
+      !narrationEnabled ||
       !move ||
-      !sound.enabled ||
-      !screen ||
-      !("speechSynthesis" in window) ||
-      !view
+      !view ||
+      (lastSpokenMovement.current !== null &&
+        move.startsAt <= lastSpokenMovement.current)
     )
       return;
     const spoken = new SpeechSynthesisUtterance(movementText(move, view));
     spoken.lang = "pt-BR";
     spoken.rate = 1.05;
-    speechSynthesis.cancel();
-    speechSynthesis.speak(spoken);
-    return () => speechSynthesis.cancel();
-  }, [move?.startsAt, sound.enabled, screen]);
+    lastSpokenMovement.current = move.startsAt;
+    window.speechSynthesis.speak(spoken);
+  }, [move?.startsAt, narrationEnabled, room]);
   const exit = () => {
     roomRef.current?.close(true);
     roomRef.current = null;
