@@ -1,4 +1,9 @@
-import { readBrandValue, writeBrandValue } from "./network/compat";
+import {
+  browserStorage,
+  readBrandValue,
+  WIRE_NAMESPACE,
+  writeBrandValue,
+} from "./network/compat";
 import { useEffect, useRef, useState } from "react";
 import { CARD_IDS, provisionalDeck } from "./cards";
 import { COLORS, type Action, type View } from "./engine/types";
@@ -155,13 +160,46 @@ export default function App() {
   const [boardOpen, setBoardOpen] = useState(false);
   const [zoom, setZoom] = useState<number | null>(null);
   const [screen, setScreen] = useState(false);
-  const [toast, setToast] = useState("");
+  const [toast, setToast] = useState<{
+    message: string;
+    duration: number;
+  } | null>(null);
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), toast.duration);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
   const [leaving, setLeaving] = useState(false);
   const [confirmAction, setConfirmAction] = useState<Action | null>(null);
   const wakeLock = useRef<WakeLock | null>(null);
   const { view } = state;
   const now = useClock(view?.serverTime);
   const sound = useSound();
+  const [vibration, setVibration] = useState(
+    () => readBrandValue("vibration") !== "false",
+  );
+  useEffect(() => {
+    const syncVibration = (event: StorageEvent) => {
+      if (event.storageArea !== browserStorage()) return;
+      if (
+        event.key === null ||
+        event.key === "dizisso.vibration" ||
+        event.key === `${WIRE_NAMESPACE}.vibration`
+      )
+        setVibration(readBrandValue("vibration") !== "false");
+    };
+    window.addEventListener("storage", syncVibration);
+    return () => window.removeEventListener("storage", syncVibration);
+  }, []);
+  const toggleVibration = () => {
+    const enabled = !vibration;
+    setVibration(enabled);
+    try {
+      writeBrandValue("vibration", String(enabled));
+    } catch {
+      // A preferência ainda funciona nesta aba quando o armazenamento falha.
+    }
+  };
   const rawCode = normalizeCode(
     new URLSearchParams(location.search).get("sala") ?? "",
   );
@@ -172,9 +210,8 @@ export default function App() {
     sound.prime();
     roomRef.current?.send(action);
   };
-  const notify = (message: string) => {
-    setToast(message);
-    setTimeout(() => setToast(""), 3500);
+  const notify = (message: string, duration = 3500) => {
+    setToast({ message, duration });
   };
   const copy = async (text: string) => {
     try {
@@ -185,7 +222,7 @@ export default function App() {
           : "Código copiado!",
       );
     } catch {
-      setToast(`Copie: ${text}`);
+      notify(`Copie: ${text}`, 8000);
     }
   };
   const attach = async (factory: () => Promise<Room>) => {
@@ -264,7 +301,11 @@ export default function App() {
   useEffect(() => {
     if (!view || ["lobby", "finished"].includes(view.phase)) return;
     sound.chime(view.phase === "reveal");
-    if (document.visibilityState === "visible" && navigator.vibrate)
+    if (
+      vibration &&
+      document.visibilityState === "visible" &&
+      navigator.vibrate
+    )
       navigator.vibrate(
         view.phase === "clue" && view.me?.id === view.narratorId
           ? [70, 50, 70]
@@ -660,6 +701,23 @@ export default function App() {
               />
             </button>
             <button
+              type="button"
+              role="switch"
+              aria-label="Vibração"
+              aria-checked={vibration}
+              onClick={toggleVibration}
+            >
+              <Icon name="vibration" />
+              <span>
+                <b>Vibração</b>
+                <small>Vibrações ao mudar de etapa.</small>
+              </span>
+              <span
+                className={`switch-indicator ${vibration ? "on" : ""}`}
+                aria-hidden="true"
+              />
+            </button>
+            <button
               onClick={() =>
                 copy(
                   invitation(
@@ -920,7 +978,7 @@ export default function App() {
       )}
       {toast && (
         <div className="toast" role="status">
-          {toast}
+          {toast.message}
         </div>
       )}
     </main>

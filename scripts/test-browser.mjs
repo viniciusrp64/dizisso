@@ -1,4 +1,5 @@
 import { chromium, expect } from "@playwright/test";
+import { checkModalDismissal } from "./test-modal.mjs";
 import { Aedes } from "aedes";
 import { WebSocketServer, createWebSocketStream } from "ws";
 import { createServer } from "node:http";
@@ -230,6 +231,58 @@ try {
     return p;
   };
   if (!live) {
+    const toastPage = await page();
+    await toastPage.addInitScript(() => {
+      window.fixtureClipboard = { count: 0, fail: false };
+      Object.defineProperty(navigator, "clipboard", {
+        value: {
+          async writeText() {
+            window.fixtureClipboard.count++;
+            if (window.fixtureClipboard.fail)
+              throw new Error("Cópia bloqueada");
+          },
+        },
+      });
+    });
+    await toastPage.goto(url());
+    await toastPage.getByLabel("Seu nome").fill("Teste de avisos");
+    await toastPage
+      .getByRole("button", { name: "Criar sala e convidar" })
+      .click();
+    await expect(toastPage.getByTestId("lobby-player")).toHaveCount(1);
+    await toastPage.clock.install();
+    const copyInvite = toastPage.getByRole("button", {
+      name: "Copiar convite da sala",
+    });
+    const toast = toastPage.locator(".toast[role=status]");
+
+    await copyInvite.click();
+    await expect(toast).toContainText("Convite copiado");
+    await toastPage.clock.fastForward(3000);
+    await copyInvite.click();
+    await expect
+      .poll(() => toastPage.evaluate(() => window.fixtureClipboard.count))
+      .toBe(2);
+    await toastPage.clock.fastForward(600);
+    await expect(toast).toContainText("Convite copiado", { timeout: 1000 });
+    await toastPage.clock.fastForward(3000);
+    await expect(toast).toHaveCount(0);
+
+    await toastPage.evaluate(() => {
+      window.fixtureClipboard.fail = true;
+    });
+    await copyInvite.click();
+    await expect(toast).toContainText("Copie:");
+    await toastPage.clock.fastForward(4000);
+    await expect(toast).toContainText("Copie:");
+    await toastPage.clock.fastForward(4100);
+    await expect(toast).toHaveCount(0);
+    results.scenarios.push(
+      "Avisos: novo prazo ao copiar novamente e expiração da cópia manual",
+    );
+    await toastPage.context().close();
+  }
+  if (!live) {
     const policy = await page(390, 844, true);
     const address = new URL(url());
     address.searchParams.set("policy", "production");
@@ -395,6 +448,8 @@ try {
     results.network.localEraseVerified = true;
     await privacy.context().close();
   }
+  await checkModalDismissal(browser, url());
+  results.modalDismissalVerified = true;
   const visual = await page(1440, 1000);
   await visual.goto(url());
   await expect(
@@ -468,6 +523,16 @@ try {
       `Cenário ${count}: criando sala e pareando aparelhos sem WebRTC.`,
     );
     const host = await page(390, 844);
+    await host.addInitScript(() => {
+      window.fixtureVibrations = [];
+      Object.defineProperty(document, "visibilityState", { value: "visible" });
+      Object.defineProperty(navigator, "vibrate", {
+        value: (pattern) => {
+          window.fixtureVibrations.push(pattern);
+          return true;
+        },
+      });
+    });
     await host.goto(url());
     await host.getByLabel("Seu nome").fill("Pessoa 1");
     await host.getByRole("button", { name: "Criar sala e convidar" }).click();
@@ -716,7 +781,42 @@ try {
       beforeManual.players.map((p) => p.id),
     );
     expect((await states()).phase).toBe("lobby");
+    const hostOptions = host.getByRole("button", { name: "Opções da partida" });
+    const vibration = host.getByRole("switch", { name: "Vibração" });
+    const closeHostOptions = host
+      .getByRole("dialog", { name: "No seu ritmo" })
+      .getByRole("button", { name: "Fechar", exact: true });
+    await hostOptions.click();
+    await expect(vibration).toHaveAttribute("aria-checked", "true");
+    await closeHostOptions.click();
+
     await host.getByRole("button", { name: "Começar a partida" }).click();
+    await expect
+      .poll(() => host.evaluate(() => window.fixtureVibrations.length))
+      .toBeGreaterThan(0);
+
+    await hostOptions.click();
+    const preferenceTab = await host.context().newPage();
+    try {
+      await preferenceTab.goto(url());
+      await preferenceTab.evaluate(() =>
+        localStorage.setItem("dizisso.vibration", "false"),
+      );
+      await expect(vibration).toHaveAttribute("aria-checked", "false");
+    } finally {
+      await preferenceTab.close();
+    }
+    await vibration.click();
+    await expect(vibration).toHaveAttribute("aria-checked", "true");
+    await vibration.click();
+    await expect(vibration).toHaveAttribute("aria-checked", "false");
+    expect(
+      await host.evaluate(() => localStorage.getItem("dizisso.vibration")),
+    ).toBe("false");
+    await closeHostOptions.click();
+    await host.evaluate(() => {
+      window.fixtureVibrations.length = 0;
+    });
     const rounds = process.env.E2E_ROUNDS
       ? Number(process.env.E2E_ROUNDS)
       : process.env.E2E_QUICK
@@ -733,6 +833,10 @@ try {
       console.log(`Cenário ${count}: rodada ${turn + 1}.`);
       let state = await states();
       expect(state.phase).toBe("clue");
+      await expect(
+        host.getByRole("button", { name: "Ver tabuleiro" }),
+      ).toBeVisible();
+      expect(await host.evaluate(() => window.fixtureVibrations)).toEqual([]);
       actualRounds++;
       const storyteller = state.players[state.narratorIndex];
       const narrator = byId.get(storyteller.id);
@@ -1062,6 +1166,9 @@ try {
         expect(
           (await states()).players.map((p) => ({ id: p.id, color: p.color })),
         ).toEqual(chosenColors);
+        await hostOptions.click();
+        await expect(vibration).toHaveAttribute("aria-checked", "false");
+        await closeHostOptions.click();
         hostRestored = true;
         await expect
           .poll(
