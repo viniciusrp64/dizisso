@@ -408,6 +408,37 @@ describe("Ritmo e saída de participantes", () => {
     expect(state.players[state.narratorIndex].id).toBe("p3");
     conserved(state);
   });
+  it("mostra o aviso na rodada reiniciada e o limpa ao pular", () => {
+    const removed = act(game(5), owner, { type: "remove", playerId: "p2" });
+    expect(project(removed, actor("p1")).notice).toContain("Pessoa 2 saiu.");
+    expect(removed.round).toBe(2);
+
+    const next = act(removed, owner, { type: "skip-round" });
+    expect(next.round).toBe(3);
+    expect(project(next, actor("p1")).notice).toBeUndefined();
+    expect(removed.notice).toContain("Pessoa 2 saiu.");
+  });
+  it.each([false, true])(
+    "limpa o aviso ao avançar da revelação (final: %s)",
+    (finished) => {
+      const state = voteScenario(2);
+      state.notice = "Uma pessoa saiu na rodada anterior.";
+      if (finished) {
+        const winner = state.players[0];
+        winner.score = state.target;
+        state.result!.winners = [winner.id];
+      }
+
+      const next = act(
+        state,
+        owner,
+        { type: "next" },
+        state.result!.endsAt + 1,
+      );
+      expect(next.phase).toBe(finished ? "finished" : "clue");
+      expect(next.notice).toBeUndefined();
+    },
+  );
   it("não permite convidado retirar nem host retirar a si próprio", () => {
     expect(() =>
       act(game(), actor("p1"), { type: "remove", playerId: "p2" }),

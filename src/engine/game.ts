@@ -126,6 +126,7 @@ function fillHands(state: GameState, random: Random) {
     while (player.hand.length < target) player.hand.push(draw(state, random));
 }
 function beginRound(state: GameState, random: Random) {
+  delete state.notice;
   state.submissions = {};
   state.table = [];
   state.votes = {};
@@ -356,6 +357,7 @@ export function act(
         "Espere a revelação e os movimentos terminarem.",
       );
       if (next.result.winners.length) {
+        delete next.notice;
         next.phase = "finished";
         break;
       }
@@ -399,13 +401,14 @@ export function act(
       next.narratorIndex = next.players.findIndex(
         (p) => p.id === nextNarrator.id,
       );
-      next.notice = `${leaving.name} saiu. ${scored ? "Os pontos revelados foram mantidos." : "A rodada foi encerrada sem pontos."}`;
+      const notice = `${leaving.name} saiu. ${scored ? "Os pontos revelados foram mantidos." : "A rodada foi encerrada sem pontos."}`;
       if (next.players.length < 3) {
         next.phase = "finished";
         next.endedEarly = true;
       } else if (scored && next.players.some((p) => p.score >= next.target)) {
         next.phase = "finished";
       } else beginRound(next, random);
+      next.notice = notice;
       break;
     }
     case "assist": {
