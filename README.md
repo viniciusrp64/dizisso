@@ -88,7 +88,7 @@ Se alguém precisar sair, o organizador pode retirar a pessoa pelo menu, com con
 | Relays EMQX e Mosquitto | Transportam mensagens criptografadas e recebem metadados técnicos de conexão. |
 | GitHub Pages | Entrega o site, imagens e fontes; o GitHub recebe as requisições de acesso. |
 
-O armazenamento local **não tem expiração automática nem é um cofre criptografado em repouso**. Para apagar os dados deste aparelho, exclua os dados do site nas configurações do navegador. Isso pode impedir a retomada; limpar os dados do organizador perde a recuperação daquela sala.
+Sessões e salas salvas expiram após **7 dias sem uso ou 30 dias desde a criação**. A limpeza ocorre ao abrir/retomar/gravar; não roda com o navegador fechado. O armazenamento não é um cofre criptografado. Na tela inicial, **Apagar dados deste aparelho** remove sessões, salas, chaves, preferências e cópias antigas após confirmação. Apagar os dados do organizador perde a recuperação daquela sala. O Pages atual compartilha origem com outros projetos do mesmo domínio; detalhes e migração de dados antigos em [armazenamento e isolamento](docs/ARMAZENAMENTO.md).
 
 Os provedores de hospedagem e relay podem manter registros técnicos conforme suas práticas. O jogo não promete anonimato ou ausência total de logs de terceiros. Evite informações pessoais nas pistas e jogue com um organizador de confiança.
 
@@ -108,7 +108,7 @@ flowchart LR
   R <-->|Mensagens criptografadas por WSS| J
 ```
 
-**O host deve manter a página aberta.** Trocar de aplicativo, suspender o navegador, ficar sem bateria ou perder a internet pode interromper o andamento. A retomada existe no mesmo aparelho, mas não há transferência automática de organização. Os relays são públicos, sem garantia de disponibilidade; redes que bloqueiem suas conexões podem impedir a partida. Não há modo offline nem sincronização de conta entre aparelhos.
+**O host deve manter a página aberta.** Trocar de aplicativo, suspender o navegador, ficar sem bateria ou perder a internet pode interromper o andamento. A retomada existe no mesmo aparelho, mas não há transferência automática de organização. O transporte padrão é experimental, usando relays públicos de teste, sem garantia de disponibilidade; redes que bloqueiem suas conexões podem impedir a partida. Não há modo offline nem sincronização de conta entre aparelhos.
 
 ## Licença, créditos e inspiração
 
@@ -153,7 +153,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-O clone exige acesso enquanto o repositório estiver privado. `npm run dev` abre o Vite em loopback, porta 4190. Em servidor compartilhado, consulte primeiro as regras e o registro de portas desse ambiente. Os testes automatizados usam servidores e brokers descartáveis em portas efêmeras, encerrados ao final.
+`npm run dev` abre o Vite em loopback, porta 4190. Os testes automatizados usam servidores e brokers descartáveis em portas efêmeras, encerrados ao final.
 
 `npm run build` também gera os avisos de terceiros e copia licença/privacidade para o site publicado. Ao mudar dependências de produção, rode `npm run licenses` e inclua os arquivos atualizados no commit.
 
@@ -169,6 +169,10 @@ MQTT sobre WebSocket TLS, sem WebRTC ou negociação ICE. Relays padrão:
 As projeções escondem mãos alheias, autoria da mesa e votos individuais até a etapa correta. Ações carregam identificadores, rodada e fase para evitar duplicação ou aplicação tardia. Mensagens de jogo não usam MQTT retain; o anúncio criptografado da sala usa retenção para descoberta. Essa escolha não controla os logs dos provedores.
 
 Alguns identificadores técnicos da versão inicial foram mantidos para compatibilidade de salas e códigos. Dados locais são migrados uma vez para as chaves da marca nova. Detalhes: **[REDE.md](docs/REDE.md)** e **[ARQUITETURA.md](docs/ARQUITETURA.md)**.
+
+O [plano de relay para crescimento](docs/RELAY-PRODUCAO.md) avalia provedores, WSS/443, permissões por sala, custos e migração. Ele não representa um serviço dedicado já implantado.
+
+A publicação inclui uma [política de conteúdo (CSP)](docs/CSP.md) que limita recursos à origem do jogo e aos relays configurados. Limitações de CSP via meta e dos estilos dinâmicos estão documentadas.
 
 ### Testes, publicação e contribuição
 

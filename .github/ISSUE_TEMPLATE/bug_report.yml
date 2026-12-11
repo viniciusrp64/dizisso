@@ -1,0 +1,72 @@
+name: Reportar um problema
+description: Informe um comportamento inesperado do Dizisso.
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado pelo relato! Verifique se já existe uma issue semelhante.
+        Não publique códigos de salas ativas, links de convite, tokens, snapshots, dados de jogadores ou detalhes de vulnerabilidades. Para segurança, consulte [SECURITY.md](https://github.com/viniciusrp64/dizisso/blob/main/SECURITY.md).
+  - type: input
+    id: version
+    attributes:
+      label: Versão do Dizisso
+      description: Se souber, informe a versão, commit ou data em que jogou.
+      placeholder: "Ex.: 1.0.0"
+  - type: input
+    id: device
+    attributes:
+      label: Dispositivo e sistema operacional
+      placeholder: "Ex.: Android 15, iPhone com iOS, Windows 11"
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Navegador e versão
+      placeholder: "Ex.: Chrome, Safari ou Firefox"
+    validations:
+      required: true
+  - type: dropdown
+    id: players
+    attributes:
+      label: Quantidade de jogadores
+      options:
+        - "Não se aplica / não sei"
+        - "3"
+        - "4"
+        - "5"
+        - "6"
+        - "7"
+        - "8"
+        - "9"
+        - "10"
+  - type: textarea
+    id: steps
+    attributes:
+      label: Passos para reproduzir
+      description: Descreva o que aconteceu e como reproduzir o problema.
+      placeholder: |
+        1. Criei uma sala...
+        2. Iniciei a partida...
+        3. Ocorreu...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Comportamento esperado
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Informações adicionais
+      description: Inclua capturas ou logs somente após remover informações privadas. Indique se era host, jogador ou central, quando relevante.
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacidade
+      options:
+        - label: Confirmei que não estou enviando dados pessoais, credenciais, códigos de salas ativas ou detalhes de exploração de vulnerabilidades.
+          required: true

@@ -13,7 +13,7 @@ Relays padrão:
 
 Os dois recebem os mesmos pacotes autenticados; IDs removem duplicatas. Se um cair, o outro continua. Não se usa HiveMQ público: os termos daquele broker limitam sua finalidade a testes de conexão e não autorizam uma aplicação dependente dele.
 
-EMQX/Mosquitto são serviços públicos compartilhados, sem SLA, conta dedicada ou garantia de disponibilidade. Servem a esta entrega pessoal sem cadastro ou infraestrutura nova. A rede ainda precisa permitir HTTPS e os dois endereços WSS acima; firewall que bloqueie todas essas saídas impedirá a sala. Um broker próprio em WSS/443 pode ser configurado por `VITE_RELAY_URLS` sem alterar motor ou interface. Não foram abertos serviços permanentes para o jogo neste servidor.
+EMQX/Mosquitto são serviços públicos compartilhados, sem SLA, conta dedicada ou garantia de disponibilidade. A configuração atual é experimental: as páginas dos provedores não oferecem uma base para prometer operação de produção. O [plano de relay dedicado](RELAY-PRODUCAO.md) registra a avaliação e os requisitos para crescimento. A rede ainda precisa permitir HTTPS e os dois endereços WSS acima; firewall que bloqueie todas essas saídas impedirá a sala. Um broker próprio em WSS/443 pode ser configurado por `VITE_RELAY_URLS` sem alterar motor ou interface.
 
 Referências dos endpoints: [EMQX](https://www.emqx.com/en/mqtt/public-mqtt5-broker), [Mosquitto](https://test.mosquitto.org/). Nenhuma garantia de disponibilidade é presumida.
 
@@ -37,7 +37,7 @@ Testes locais iniciam dois brokers isolados e um servidor estático em `127.0.0.
 
 ## Compatibilidade e marca
 
-Os identificadores de protocolo e a trava de organizador mantêm o namespace técnico original, `entrelinhas`, para preservar os códigos e o protocolo de salas existentes. Esse identificador fica isolado em `network/compat.ts`; não é a marca apresentada ao jogador. Na primeira abertura do Dizisso na mesma origem, dados locais são copiados uma vez para chaves `dizisso.*`, sem sobrescrever dados novos. A marca de migração evita ressuscitar uma sessão antiga depois da saída. Limpar todos os dados do site apaga também as cópias antigas.
+Os identificadores de protocolo e a trava de organizador mantêm o namespace técnico original, `entrelinhas`, para preservar códigos e dados locais. A rede atual usa v2: todos os aparelhos precisam recarregar; não há downgrade automático para v1. Esse identificador fica isolado em `network/compat.ts`; não é a marca apresentada ao jogador. Na primeira abertura do Dizisso na mesma origem, dados locais são copiados uma vez para chaves `dizisso.*`, sem sobrescrever dados novos. A marca de migração evita ressuscitar uma sessão antiga depois da saída. Limpar todos os dados do site apaga também as cópias antigas.
 
 A hospedagem de arquivos é GitHub Pages, enquanto a autoridade da partida é o navegador organizador. Relays são infraestrutura externa de transporte, não um banco de partidas operado pelo responsável. Veja [PRIVACY.md](../PRIVACY.md).
 
@@ -46,3 +46,15 @@ Com a mudança de slug do repositório, o endereço Pages também muda. O GitHub
 ### Retomada com armazenamento cheio
 
 Se a migração não terminar por falta de espaço, a leitura pode usar os dados legados e a gravação pode substituir o slot antigo em vez de exigir uma segunda cópia completa. Dados novos têm prioridade. A saída explícita que descarta a sessão remove as chaves nova e antiga de sessão, impedindo sua restauração mesmo se o marcador não pôde ser salvo. Preferências e snapshots permanecem sujeitos à capacidade do navegador; nenhuma migração promete espaço ilimitado.
+
+## Limites de recursos
+
+Mensagens, filas, negociações, deduplicação e publicações em voo têm tetos e expiração. Excesso pode ser descartado e recuperado por retransmissão/sincronização. Os valores e limites das garantias estão em [LIMITES-REDE.md](LIMITES-REDE.md).
+
+## Identidade e versão de rede
+
+Convites/QR vinculam a chave do host, e a sessão preserva essa identificação. Negociação com desafios frescos e mensagens ligadas à época/tópico/contador impedem aceitar pacotes de canais anteriores. O modo só código usa confiança no primeiro contato. Veja [IDENTIDADE.md](IDENTIDADE.md) para garantias, compatibilidade e limites.
+
+## Retenção local
+
+Sessões/snapshots e cópias de compatibilidade expiram por inatividade (7 dias) ou idade (30 dias). A limpeza ocorre na abertura/leitura/gravação; dados antigos recebem uma janela única de migração. A tela inicial oferece remoção explícita. Políticas, armazenamento cheio e limitação de origem em [ARMAZENAMENTO.md](ARMAZENAMENTO.md) e [PRIVACY.md](../PRIVACY.md).

@@ -4,10 +4,16 @@ import { COLORS } from "../engine/types";
 import { formatCode } from "../network/crypto";
 import { Pawn } from "./Board";
 import { Icon } from "./Icon";
-export function invitation(code: string, screen = false) {
+export function invitation(
+  code: string,
+  screen = false,
+  hostFingerprint?: string,
+) {
   const url = new URL(location.pathname, location.origin);
   url.searchParams.set("sala", code);
   if (screen) url.searchParams.set("screen", "1");
+  if (hostFingerprint)
+    url.hash = new URLSearchParams({ host: hostFingerprint }).toString();
   // Parâmetro local nunca vai para convites publicados.
   if (["localhost", "127.0.0.1"].includes(location.hostname)) {
     const test = new URLSearchParams(location.search).get("relay");
@@ -22,6 +28,7 @@ export function Lobby({
   online,
   pending,
   onRules,
+  hostFingerprint,
 }: {
   view: View;
   send: (a: Action) => void;
@@ -29,6 +36,7 @@ export function Lobby({
   online: boolean;
   pending: boolean;
   onRules: () => void;
+  hostFingerprint?: string;
 }) {
   const me = view.players.find((p) => p.id === view.me?.id);
   return (
@@ -47,7 +55,7 @@ export function Lobby({
         <div className="invite-card">
           <div className="qr-box">
             <QRCodeSVG
-              value={invitation(view.code)}
+              value={invitation(view.code, false, hostFingerprint)}
               size={164}
               bgColor="#fff9ed"
               fgColor="#15373b"
@@ -67,7 +75,9 @@ export function Lobby({
             <span>Aponte a câmera ou compartilhe o link.</span>
             <button
               className="button secondary"
-              onClick={() => copy(invitation(view.code))}
+              onClick={() =>
+                copy(invitation(view.code, false, hostFingerprint))
+              }
             >
               <Icon name="copy" />
               Copiar convite

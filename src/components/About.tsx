@@ -24,7 +24,10 @@ export function About({ onClose }: { onClose: () => void }) {
           Não há cadastro, anúncios, analytics ou banco de dados próprio de
           jogadores. O navegador salva sua sessão, preferências e, no aparelho
           organizador, o estado da partida e as chaves de retomada. Limpar os
-          dados do site apaga essa recuperação local.
+          dados do site apaga essa recuperação local. Sessões e salas salvas
+          expiram após 7 dias sem uso ou 30 dias de existência; a limpeza
+          acontece ao abrir, retomar ou salvar. A tela inicial também permite
+          apagar os dados deste aparelho com confirmação.
         </p>
         <p>
           O GitHub Pages entrega o site. Mensagens criptografadas passam por
