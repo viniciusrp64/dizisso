@@ -362,6 +362,66 @@ describe("Reciclagem e desconexões", () => {
     expect(state.players.every((p) => p.score === 0)).toBe(true);
     conserved(state);
   });
+  it("a ajuda envia duas cartas distintas de uma mão com três jogadores", () => {
+    let state = game(3);
+    state = act(state, owner, {
+      type: "clue",
+      cardId: state.players[0].hand[0],
+      clue: "Mar",
+    });
+    const hand = [...state.players[1].hand];
+    state = setConnected(state, "p1", false);
+
+    state = act(state, owner, { type: "assist", playerId: "p1" }, 1500, rng());
+
+    const submitted = state.submissions.p1;
+    expect(new Set(submitted).size).toBe(2);
+    expect(submitted.every((card) => hand.includes(card))).toBe(true);
+    expect(state.players[1].hand).toHaveLength(hand.length - 2);
+    conserved(state);
+  });
+  it.each([0, 1])(
+    "a ajuda na votação não escolhe a carta %i do jogador desconectado",
+    (index) => {
+      let state = setConnected(readyToVote(3), "p1", false);
+      const ownIndexes = state.table.flatMap((card, slot) =>
+        card.ownerId === "p1" ? [slot] : [],
+      );
+      expect(ownIndexes).toHaveLength(2);
+      const drawOwn = () => (ownIndexes[index] + 0.5) / state.table.length;
+
+      state = act(
+        state,
+        owner,
+        { type: "assist", playerId: "p1" },
+        1500,
+        drawOwn,
+      );
+
+      const voted = state.table.find((card) => card.slot === state.votes.p1);
+      expect(voted).toBeDefined();
+      expect(voted!.ownerId).not.toBe("p1");
+      expect(state.phase).toBe("vote");
+    },
+  );
+  it("pula após o primeiro voto sem pontuar nem carregar votos para outra rodada", () => {
+    let state = readyToVote(3);
+    const correct = state.table.find((card) => card.ownerId === "p0")!.slot;
+    state.players[1].score = 7;
+    state = act(state, actor("p1"), { type: "vote", slot: correct }, 1800);
+    expect(state.votes.p1).toBe(correct);
+    const cards = state.table.map((card) => card.cardId);
+
+    const skipped = act(state, owner, { type: "skip-round" }, 1900, rng());
+
+    expect(skipped.round).toBe(state.round + 1);
+    expect(skipped.players.map((player) => player.score)).toEqual([0, 7, 0]);
+    expect(skipped.discard).toEqual(expect.arrayContaining(cards));
+    expect(skipped.votes).toEqual({});
+    expect(skipped.result).toBeNull();
+    expect(skipped.phase).toBe("clue");
+    conserved(skipped);
+  });
 });
 
 describe("Ritmo e saída de participantes", () => {
