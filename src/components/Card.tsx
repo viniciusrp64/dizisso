@@ -253,7 +253,7 @@ export function Card({
       ) : !card?.file && provisionalDeck ? (
         <DreamArt cardId={cardId} />
       ) : (
-        <div className="card-image-status" role="status">
+        <div className="card-image-status">
           <span>
             {image.status === "error"
               ? "A imagem não carregou."

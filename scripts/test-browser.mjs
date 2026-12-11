@@ -254,7 +254,7 @@ try {
     const copyInvite = toastPage.getByRole("button", {
       name: "Copiar convite da sala",
     });
-    const toast = toastPage.locator(".toast[role=status]");
+    const toast = toastPage.locator(".toast");
 
     await copyInvite.click();
     await expect(toast).toContainText("Convite copiado");
@@ -273,6 +273,7 @@ try {
     });
     await copyInvite.click();
     await expect(toast).toContainText("Copie:");
+    await expect(toastPage.getByTestId("toast-status")).toContainText("Copie:");
     await toastPage.clock.fastForward(4000);
     await expect(toast).toContainText("Copie:");
     await toastPage.clock.fastForward(4100);
@@ -523,6 +524,7 @@ try {
       `Cenário ${count}: criando sala e pareando aparelhos sem WebRTC.`,
     );
     const host = await page(390, 844);
+    const checkPhase = count === 3 && !live;
     await host.addInitScript(() => {
       window.fixtureVibrations = [];
       Object.defineProperty(document, "visibilityState", { value: "visible" });
@@ -541,6 +543,10 @@ try {
       "connected",
       { timeout: 15000 },
     );
+    if (checkPhase) {
+      const status = host.getByTestId("phase-status");
+      await expect(status).toHaveText("Sala de espera.");
+    }
     const code = await host.evaluate(
       () => JSON.parse(localStorage.getItem("dizisso.session.v1")).code,
     );
@@ -794,6 +800,11 @@ try {
     await expect
       .poll(() => host.evaluate(() => window.fixtureVibrations.length))
       .toBeGreaterThan(0);
+    if (checkPhase) {
+      const started = await states();
+      const narrator = byId.get(started.players[started.narratorIndex].id);
+      await expect(narrator.locator(".game-shell h1").first()).toBeFocused();
+    }
 
     await hostOptions.click();
     const preferenceTab = await host.context().newPage();
@@ -841,6 +852,11 @@ try {
       const storyteller = state.players[state.narratorIndex];
       const narrator = byId.get(storyteller.id);
       await expect(narrator.locator(".hand-screen")).toBeVisible();
+      if (checkPhase && turn === 0) {
+        await expect(narrator.getByTestId("phase-status")).toHaveText(
+          "Rodada 1. Sua vez de narrar.",
+        );
+      }
       if (count === 3 && turn === 0 && !live) {
         const pattern = `**/assets/cards/carta-${String(storyteller.hand[0]).padStart(3, "0")}.webp*`;
         await narrator.route(pattern, (route) => route.abort());
@@ -918,6 +934,11 @@ try {
         "data-phase",
         "submit",
       );
+      if (checkPhase && turn === 0) {
+        await host.getByTestId("phase-status").evaluate((node) => {
+          window.fixturePhaseStatus = node;
+        });
+      }
       for (const participant of state.players.filter(
         (p) => p.id !== storyteller.id,
       )) {
@@ -945,6 +966,18 @@ try {
         "data-phase",
         "vote",
       );
+      if (checkPhase && turn === 0) {
+        const voter = phones.find((p) => p !== narrator);
+        await expect(voter.getByTestId("phase-status")).toHaveText(
+          "Rodada 1. Hora de votar.",
+        );
+        await expect(voter.locator(".game-shell h1").first()).toBeFocused();
+        expect(
+          await host
+            .getByTestId("phase-status")
+            .evaluate((node) => node === window.fixturePhaseStatus),
+        ).toBe(true);
+      }
       await expect(narrator.locator(".vote-screen")).toBeVisible();
       await expect(
         narrator.getByRole("button", { name: /^Votar na carta/ }),

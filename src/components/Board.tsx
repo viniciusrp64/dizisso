@@ -85,12 +85,22 @@ export function Board({
     now >= result.startsAt &&
     now < result.spotlightUntil;
   const movement = presentation ? currentMovement(view, now) : undefined;
+  const movementCaption = movement ? movementText(movement, view) : "";
+  const narrator = view.players.find((player) => player.id === view.narratorId);
+  const announcement =
+    movementCaption ||
+    (spotlight
+      ? `Esta era a carta de ${narrator?.name ?? "quem narrou"}.`
+      : "");
   const trackResult = presentation ? result : null;
   return (
     <div
       className={`board-stage ${compact ? "board-compact" : ""} ${spotlight ? "spotlight" : ""}`}
       data-testid="board"
     >
+      <p className="sr-only" role="status">
+        {announcement}
+      </p>
       <div className="board-object">
         <img
           className="board-base"
@@ -237,14 +247,12 @@ export function Board({
       {presentation && (
         <div
           className="movement-caption"
-          aria-live="polite"
-          aria-atomic="true"
           key={movement?.startsAt ?? (spotlight ? "spotlight" : "between")}
         >
           {movement ? (
             <>
               <span className="tiny-label">Hora de caminhar</span>
-              <p>{movementText(movement, view)}</p>
+              <p>{movementCaption}</p>
             </>
           ) : spotlight ? (
             <>
