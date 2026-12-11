@@ -296,6 +296,7 @@ export default function App() {
     setZoom(null);
     setBoardOpen(false);
     setMenu(false);
+    setConfirmAction(null);
     window.scrollTo({ top: 0, behavior: "instant" });
   }, [view?.phase, view?.round]);
   useEffect(() => {

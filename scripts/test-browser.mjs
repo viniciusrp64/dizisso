@@ -978,9 +978,19 @@ try {
           await centralFits(central, "central votação");
         }
       }
-      for (const [i, participant] of state.players
-        .filter((p) => p.id !== storyteller.id)
-        .entries()) {
+      const checkStaleRemoval = count === 3 && turn === 0 && !live;
+      const removalTarget = state.players.find(
+        (player) => byId.get(player.id) !== host,
+      );
+      const voters = state.players.filter((p) => p.id !== storyteller.id);
+      if (checkStaleRemoval) {
+        voters.sort(
+          (left, right) =>
+            Number(byId.get(right.id) === host) -
+            Number(byId.get(left.id) === host),
+        );
+      }
+      for (const [i, participant] of voters.entries()) {
         const p = byId.get(participant.id);
         const slot =
           count === 10 && turn === 0 && i > 1
@@ -1026,6 +1036,19 @@ try {
           exact: true,
         });
         await expect(vote).toBeVisible();
+        if (checkStaleRemoval && i === voters.length - 1) {
+          await host.getByRole("button", { name: "Opções da partida" }).click();
+          await host
+            .getByRole("button", {
+              name: new RegExp(`^Retirar ${removalTarget.name}`),
+            })
+            .click();
+          await expect(
+            host.getByRole("dialog", {
+              name: `Retirar ${removalTarget.name}?`,
+            }),
+          ).toBeVisible();
+        }
         await vote.click();
         if (i === 0) {
           await expect(
@@ -1039,6 +1062,13 @@ try {
         "data-phase",
         "reveal",
       );
+      if (checkStaleRemoval) {
+        await expect(
+          host.getByRole("dialog", {
+            name: `Retirar ${removalTarget.name}?`,
+          }),
+        ).toHaveCount(0);
+      }
       state = await states();
       for (const p of all) {
         await expect(p.locator(".game-shell")).toHaveAttribute(
