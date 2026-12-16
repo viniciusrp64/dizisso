@@ -1,5 +1,7 @@
 # Dizisso
 
+[Read this in English](README.en.md)
+
 **Uma pista. Muitas histórias.**
 
 Dizisso é um jogo gratuito de imaginação, pistas e associação de imagens para **3 a 10 pessoas**, cada uma no próprio celular. Uma pessoa escolhe uma carta e inventa uma pista; as outras colocam cartas que também poderiam combinar com ela. Depois, todo mundo tenta descobrir qual era a verdadeira.
