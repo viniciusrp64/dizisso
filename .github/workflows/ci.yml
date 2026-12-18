@@ -21,6 +21,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run test:licenses
+      - run: npm run licenses:check
       - run: npm run check
       - run: node scripts/check-assets.mjs
       - run: npm run build
