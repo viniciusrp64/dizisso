@@ -1,5 +1,6 @@
 import { chromium, expect } from "@playwright/test";
 import { checkModalDismissal } from "./test-modal.mjs";
+import { checkReentry } from "./test-reentry.mjs";
 import { Aedes } from "aedes";
 import { WebSocketServer, createWebSocketStream } from "ws";
 import { createServer } from "node:http";
@@ -1250,6 +1251,10 @@ try {
         });
       }
       const participants = state.players.filter((p) => p.id !== storyteller.id);
+      if (!live && count === 3 && turn === 0) {
+        const guest = participants.find((p) => byId.get(p.id) !== host);
+        await checkReentry(host, byId.get(guest.id), states, url, screenshot);
+      }
       const centralProgress = central?.locator(".central-heading p");
       if (centralProgress)
         await expect(centralProgress).toHaveText(

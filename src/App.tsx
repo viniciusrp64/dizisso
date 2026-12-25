@@ -9,7 +9,7 @@ import { CARD_IDS, provisionalDeck } from "./cards";
 import { COLORS, type Action, type View } from "./engine/types";
 import { displayedScore, hasPendingAssistAction } from "./engine/game";
 import { Room, type RoomUpdate } from "./network/room";
-import { clearSession, readSession, type Session } from "./network/storage";
+import { readSession, sessionForEntry, type Session } from "./network/storage";
 import { eraseLocalData } from "./network/retention";
 import { formatCode, normalizeCode } from "./network/crypto";
 import { useClock } from "./hooks/useClock";
@@ -284,7 +284,10 @@ export default function App() {
       notify(`Copie: ${text}`, 8000);
     }
   };
-  const attach = async (factory: () => Promise<Room>) => {
+  const attach = async (
+    factory: () => Promise<Room>,
+    restoreDisplay = false,
+  ) => {
     if (busy) return;
     setBusy(true);
     setError("");
@@ -298,9 +301,9 @@ export default function App() {
       roomRef.current?.close();
       roomRef.current = created;
       setRoom(created);
-      setSaved(created.session);
       setScreen(
-        readBrandValue(`display.${created.session.code}`) === "screen" ||
+        (restoreDisplay &&
+          readBrandValue(`display.${created.session.code}`) === "screen") ||
           created.session.role === "screen" ||
           (created.session.role === "host" &&
             created.session.playerId === null),
@@ -317,6 +320,48 @@ export default function App() {
     } finally {
       setBusy(false);
     }
+  };
+  const join = (
+    code: string,
+    name: string,
+    asScreen: boolean,
+    shortcut = false,
+  ) => {
+    if (code.length !== 8) {
+      setError("O código da sala tem 8 caracteres.");
+      return;
+    }
+    const pin =
+      code === rawCode
+        ? new URLSearchParams(location.hash.slice(1)).get("host")
+        : null;
+    if (pin !== null && !/^[a-f0-9]{64}$/.test(pin)) {
+      setError("O convite está incompleto. Peça outro link ao organizador.");
+      return;
+    }
+    // Outra aba pode ter mudado a sessão desde que a tela inicial abriu.
+    const latest = readSession();
+    const resume = sessionForEntry(latest, code, asScreen);
+    if (sessionForEntry(saved, code, asScreen)?.clientId !== resume?.clientId) {
+      setSaved(latest);
+      setError("A sessão salva mudou. Confira a sala e tente de novo.");
+      return;
+    }
+    const known = latest?.code === code ? latest.hostFingerprint : undefined;
+    if (known && pin && known !== pin) {
+      setError(
+        "O convite não corresponde ao organizador da sala salva. Confira o link.",
+      );
+      return;
+    }
+    const hostFingerprint = known ?? pin ?? undefined;
+    void attach(
+      () =>
+        resume
+          ? Room.resume({ ...resume, hostFingerprint }, setState)
+          : Room.join(code, name, asScreen, setState, hostFingerprint),
+      shortcut,
+    );
   };
   useEffect(
     () => () => {
@@ -392,19 +437,22 @@ export default function App() {
     lastSpokenMovement.current = move.startsAt;
     window.speechSynthesis.speak(spoken);
   }, [move?.startsAt, narrationEnabled, room]);
-  const exit = () => {
-    roomRef.current?.close(true);
+  const exit = async () => {
+    await roomRef.current?.leave();
     roomRef.current = null;
     setRoom(null);
     setState(initialState);
-    clearSession();
-    setSaved(null);
+    setSaved(readSession());
     setLeaving(false);
     setScreen(false);
     setMenu(false);
     setConfirmAction(null);
   };
   const showFinal = view?.phase === "finished";
+  const offline =
+    view?.isOwner && ["clue", "submit", "vote"].includes(view.phase)
+      ? view.players.filter((p) => !p.connected)
+      : [];
   const displayScreen = (value: boolean) => {
     try {
       if (room)
@@ -427,27 +475,10 @@ export default function App() {
         onCreate={(name, asScreen) => {
           void attach(() => Room.create(name, asScreen, CARD_IDS, setState));
         }}
-        onJoin={(code, name, asScreen) => {
-          if (code.length !== 8) {
-            setError("O código da sala tem 8 caracteres.");
-            return;
-          }
-          const pin =
-            code === rawCode
-              ? new URLSearchParams(location.hash.slice(1)).get("host")
-              : null;
-          if (pin !== null && !/^[a-f0-9]{64}$/.test(pin)) {
-            setError(
-              "O convite está incompleto. Peça outro link ao organizador.",
-            );
-            return;
-          }
-          void attach(() =>
-            Room.join(code, name, asScreen, setState, pin ?? undefined),
-          );
-        }}
+        onJoin={join}
         onResume={() => {
-          if (saved) void attach(() => Room.resume(saved, setState));
+          if (saved)
+            join(saved.code, saved.name, saved.playerId === null, true);
         }}
         onErase={() => {
           if (!eraseLocalData()) {
@@ -536,6 +567,13 @@ export default function App() {
           {!view && <span className="spinner" />}
           {connectionMessage}
         </div>
+      )}
+      {offline.length > 0 && state.connection === "connected" && (
+        <p className="connection-note" role="status">
+          {offline.length === 1
+            ? `${offline[0].name} está offline. Lugar guardado.`
+            : `${offline.length} pessoas estão offline. Lugares guardados.`}
+        </p>
       )}
       {state.message && state.connection === "connected" && (
         <div className="error-banner" role="alert">
@@ -657,7 +695,7 @@ export default function App() {
               {view.me && (
                 <button
                   className="button secondary return-hand"
-                  onClick={() => setScreen(false)}
+                  onClick={() => displayScreen(false)}
                 >
                   <Icon name="cards" />
                   Voltar à minha mão
@@ -990,18 +1028,7 @@ export default function App() {
             >
               Ficar na partida
             </button>
-            <button
-              className="button danger"
-              onClick={() => {
-                roomRef.current?.close();
-                roomRef.current = null;
-                setRoom(null);
-                setState(initialState);
-                setSaved(readSession());
-                setLeaving(false);
-                setMenu(false);
-              }}
-            >
+            <button className="button danger" onClick={exit}>
               Sair e guardar lugar
             </button>
           </div>

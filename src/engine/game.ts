@@ -86,7 +86,7 @@ export function addPlayer(
   if (existing) return setConnected(state, id, true);
   requireRule(
     state.phase === "lobby",
-    "A partida já começou. Entre como tela central para acompanhar.",
+    "A partida já começou. Para retomar seu lugar, use o mesmo navegador em que jogou. Você também pode acompanhar como tela central.",
   );
   requireRule(
     state.players.length < 10,

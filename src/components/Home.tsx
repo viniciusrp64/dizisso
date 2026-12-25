@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import { asset, provisionalDeck } from "../cards";
 import { normalizeCode } from "../network/crypto";
-import type { Session } from "../network/storage";
+import { sessionForEntry, type Session } from "../network/storage";
 import { Card } from "./Card";
 import { Icon } from "./Icon";
 import { Modal } from "./Modal";
@@ -43,6 +43,7 @@ export function Home({
   const [screen, setScreen] = useState(
     new URLSearchParams(location.search).get("screen") === "1",
   );
+  const resume = mode === "join" ? sessionForEntry(saved, code, screen) : null;
   const [rules, setRules] = useState(false);
   const [about, setAbout] = useState(false);
   const [more, setMore] = useState(false);
@@ -121,7 +122,7 @@ export function Home({
             </span>
           </div>
         </div>
-        <div className="entry-panel">
+        <div className={saved ? "entry-panel has-session" : "entry-panel"}>
           {saved && (
             <button className="resume-card" onClick={onResume} disabled={busy}>
               <span className="resume-icon">
@@ -203,7 +204,8 @@ export function Home({
                           autoComplete="nickname"
                           name="name"
                           placeholder="Como podemos te chamar?"
-                          value={name}
+                          value={resume?.name ?? name}
+                          readOnly={!!resume}
                           onChange={(e) => setName(e.target.value)}
                           minLength={2}
                           maxLength={22}
@@ -258,6 +260,12 @@ export function Home({
                         </>
                       ) : mode === "create" ? (
                         "Criar sala e convidar"
+                      ) : resume ? (
+                        screen ? (
+                          "Retomar tela central"
+                        ) : (
+                          "Retomar partida"
+                        )
                       ) : (
                         "Entrar na sala"
                       )}
@@ -269,7 +277,9 @@ export function Home({
             <p className="entry-caption">
               {mode === "create"
                 ? "Você recebe um código para compartilhar com a turma."
-                : "O código aparece no aparelho de quem criou a sala."}
+                : resume && !screen
+                  ? "Seu lugar está guardado. Você volta com suas cartas e pontos."
+                  : "O código aparece no aparelho de quem criou a sala."}
             </p>
             <button
               className="subtle-options"

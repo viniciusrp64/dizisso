@@ -54,6 +54,7 @@ vi.mock("../../src/network/relay", () => ({
   },
 }));
 import { Room, type RoomUpdate } from "../../src/network/room";
+import { readSession } from "../../src/network/storage";
 import { makeIdentity, roomCrypto, seal, uid } from "../../src/network/crypto";
 const rooms: Room[] = [];
 beforeEach(() => {
@@ -170,6 +171,24 @@ it("não reaplica pacotes nem aceita contador adulterado, e continua recebendo a
     ).toBe(5),
   );
 });
+it("guarda o lugar na saída e aceita a volta antes do próximo ping", async () => {
+  const { hostView, phone } = await setup();
+  const before = hostView().view!.players;
+  await phone.leave();
+  await vi.waitFor(() =>
+    expect(hostView().view!.players).toEqual(
+      before.map((p) =>
+        p.id === phone.session.playerId ? { ...p, connected: false } : p,
+      ),
+    ),
+  );
+  let update!: RoomUpdate;
+  const back = await Room.resume({ ...phone.session }, (v) => (update = v));
+  rooms.push(back);
+  await vi.waitFor(() => expect(update?.connection).toBe("connected"));
+  expect(update.view?.me?.id).toBe(phone.session.playerId);
+  expect(hostView().view!.players).toEqual(before);
+});
 it("retoma os dois aparelhos com a mesma identidade e recusa token de outro lugar", async () => {
   const { host, phone } = await setup();
   const session = { ...phone.session },
@@ -199,4 +218,5 @@ it("retoma os dois aparelhos com a mesma identidade e recusa token de outro luga
   });
   expect(denied.view).toBeNull();
   expect(denied.message).toContain("lugar já está em uso");
+  expect(readSession()?.token).toBe(session.token);
 });

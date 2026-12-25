@@ -188,7 +188,6 @@ export class Room {
       listener,
     );
     room.identity = await makeIdentity();
-    saveSession(room.session);
     await room.initialize();
     return room;
   }
@@ -515,6 +514,18 @@ export class Room {
                 : "Não foi possível entrar.",
           });
         }
+      } else if (peer.auth && message.kind === "away") {
+        // Encerra só o canal atual. O token e o lugar continuam no host.
+        this.peers.delete(id);
+        if (peer.auth.playerId) {
+          this.host.state = setConnected(
+            this.host.state,
+            peer.auth.playerId,
+            false,
+          );
+          this.persist();
+          this.broadcast();
+        }
       } else if (peer.auth) {
         if (peer.auth.playerId)
           this.host.state = setConnected(
@@ -635,7 +646,6 @@ export class Room {
         this.session.hostFingerprint = pending.pin;
         this.handshake = null;
         this.authenticatedEpoch = "";
-        saveSession(this.session);
         this.update({
           connection: this.current.view ? "reconnecting" : "connecting",
           message: this.current.view
@@ -668,7 +678,10 @@ export class Room {
         }
         this.session.token = message.token;
         this.session.playerId = message.playerId;
-        const saved = saveSession(this.session);
+        // Só uma entrada aceita pode substituir a sessão anterior.
+        const removed = this.session.role === "player" && !message.view.me;
+        if (removed) clearSession(this.session.clientId);
+        const saved = removed || saveSession(this.session);
         this.lastViewAt = Date.now();
         if (resuming && this.pendingAction) {
           if (
@@ -840,7 +853,17 @@ export class Room {
   dismissError() {
     this.update({ message: "" });
   }
-  close(forget = false) {
+  async leave() {
+    try {
+      if (this.session.role === "player" && this.current.view?.me)
+        await this.sendRequest({ kind: "away" });
+    } catch {
+      // Sem conexão, o host ainda detecta a ausência pelos pings.
+    } finally {
+      this.close();
+    }
+  }
+  close() {
     this.closed = true;
     if (this.timer) clearInterval(this.timer);
     this.relay?.close();
@@ -858,6 +881,5 @@ export class Room {
     document.removeEventListener("visibilitychange", this.onVisibility);
     window.removeEventListener("online", this.onOnline);
     window.removeEventListener("storage", this.onStorage);
-    if (forget) clearSession();
   }
 }

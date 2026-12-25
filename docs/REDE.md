@@ -27,7 +27,13 @@ Tópicos são derivados por SHA-256; não contêm nomes ou o código legível. O
 
 O organizador mantém estado e identidade criptográfica em localStorage. Mantenha esse aparelho com o jogo aberto e, durante a partida, preferencialmente à frente. Wake Lock é solicitado quando disponível, sem impedir o jogo quando o navegador não oferece esse recurso. Fechar/recarregar o organizador pausa a comunicação; os demais mantêm a tela e tentam novamente com a mesma identidade. O botão **Sua história continua** restaura a sala neste aparelho.
 
-Cada jogador salva seu lugar em localStorage. A reentrada autentica o token individual e recupera a mesma mão/pontuação. Trocar de aparelho, limpar o armazenamento ou usar janela anônima diferente não recupera automaticamente esse lugar. Ações possuem IDs: retransmissões não geram cartas/votos extras. Em 32 segundos sem batimento, um jogador é marcado desconectado. O organizador pode aguardar, fazer uma escolha aleatória pelo menu ou pular a rodada sem pontos.
+Para voltar, use **Sua história continua**, digite o mesmo código ou abra o convite original no mesmo navegador. Se houver uma sessão de jogador salva para a sala, o formulário mostra **Retomar partida**. O organizador confirma o token individual e devolve a mão, o placar e as jogadas já confirmadas na etapa atual. O apelido e o código sozinhos não dão acesso ao lugar de alguém.
+
+![Formulário de retomada com nome e código fictícios](images/retomar.png)
+
+O navegador guarda a última sessão confirmada. Cancelar uma tentativa, receber uma recusa ou abrir a tela central da mesma sala preserva o lugar salvo. Entrar em outra sala com sucesso pode substituí-lo. A retomada depende dos dados locais e da manutenção da vaga pelo organizador.
+
+Ao tocar em **Sair e guardar lugar**, o jogador avisa o organizador pelo canal autenticado. O organizador marca a pessoa como desconectada e reserva seu lugar. Se a aba for fechada de repente, o aviso não chegar ou o organizador usar uma versão anterior, a verificação periódica detecta a ausência após mais de 32 segundos sem comunicação. O organizador pode aguardar, fazer uma escolha aleatória pelo menu quando disponível ou pular a rodada sem pontos. As retransmissões usam o mesmo identificador da jogada para evitar cartas ou votos extras.
 
 ## Testes
 

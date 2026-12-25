@@ -29,7 +29,8 @@ export type Request =
       round: number;
       phase: View["phase"];
     }
-  | { kind: "ping" };
+  | { kind: "ping" }
+  | { kind: "away" };
 export type Reply =
   | {
       kind: "view";
@@ -158,7 +159,7 @@ export function validAction(v: unknown): v is Action {
 }
 export function validRequest(v: unknown): v is Request {
   if (!object(v)) return false;
-  if (v.kind === "ping") return true;
+  if (v.kind === "ping" || v.kind === "away") return true;
   if (v.kind === "login")
     return (
       (v.token === "" || uuid(v.token)) &&
