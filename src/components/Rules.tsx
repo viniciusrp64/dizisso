@@ -427,9 +427,10 @@ export function Rules({ onClose }: { onClose?: () => void }) {
           <dt>E se alguém perder a conexão?</dt>
           <dd>
             Deixe o aparelho que criou a sala com o jogo aberto e a tela
-            acordada. Se precisar recarregar um aparelho, use{" "}
-            <strong>Sua história continua</strong> para retomar nesse mesmo
-            aparelho, sem limpar os dados do navegador. Se o organizador sair, a
+            acordada. No mesmo navegador, toque em{" "}
+            <strong>Sua história continua</strong> ou digite o código da sala e
+            toque em <strong>Retomar partida</strong>. O convite também funciona.
+            Preserve os dados do navegador. Se o organizador sair, a
             turma aguarda sua volta. Quem criou a sala também pode, pelo menu,
             fazer uma escolha aleatória para um jogador desconectado ou pular a
             rodada sem dar pontos.

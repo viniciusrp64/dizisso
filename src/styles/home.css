@@ -475,6 +475,9 @@
     max-width: 430px;
     border-radius: 19px;
   }
+  .entry-panel.has-session {
+    order: -1;
+  }
   .entry-inner {
     padding: 26px;
   }

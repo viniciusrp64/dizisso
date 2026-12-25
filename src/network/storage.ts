@@ -37,10 +37,12 @@ const validSession = (value: unknown): value is Session =>
   /^[A-HJ-NP-Z2-9]{8}$/.test(value.code) &&
   uuid(value.clientId) &&
   (value.playerId === null || uuid(value.playerId)) &&
-  (value.token === "" || uuid(value.token)) &&
+  uuid(value.token) &&
   typeof value.name === "string" &&
   value.name.length <= 100 &&
-  ["host", "player", "screen"].includes(value.role as string) &&
+  (value.role === "host" ||
+    (value.role === "player" && value.playerId !== null) ||
+    (value.role === "screen" && value.playerId === null)) &&
   (value.hostFingerprint === undefined ||
     (typeof value.hostFingerprint === "string" &&
       /^[a-f0-9]{64}$/.test(value.hostFingerprint)));
@@ -95,13 +97,33 @@ export function readSession(
   cleanupLocalData(storage, now);
   return loadRecord(SESSION, validSession, storage, now);
 }
+export function sessionForEntry(
+  saved: Session | null,
+  code: string,
+  screen: boolean,
+): Session | null {
+  // A TV nunca deve receber a sessão privada de quem joga, inclusive do host.
+  return saved?.code === code && (saved.playerId === null) === screen
+    ? saved
+    : null;
+}
 export function saveSession(value: Session) {
   const storage = browserStorage();
-  return storage ? storeRecord(SESSION, value, storage) : false;
+  if (!storage || !validSession(value)) return false;
+  if (value.role === "screen") {
+    // Assistir nesta sala não deve substituir o lugar guardado no navegador.
+    const saved = loadRecord(SESSION, validSession, storage);
+    if (saved?.code === value.code && saved.role !== "screen") return true;
+  }
+  return storeRecord(SESSION, value, storage);
 }
-export function clearSession() {
+export function clearSession(clientId: string) {
   const storage = browserStorage();
-  if (storage) removeBrandValue(SESSION, storage);
+  if (
+    storage &&
+    loadRecord(SESSION, validSession, storage)?.clientId === clientId
+  )
+    removeBrandValue(SESSION, storage);
 }
 export function saveHost(value: HostSnapshot) {
   const storage = browserStorage();

@@ -10,6 +10,8 @@ Mudanças relevantes do Dizisso serão registradas aqui. O projeto utiliza numer
 
 ### Corrigido
 
+- Digitar o código ou reabrir o convite da sala no mesmo navegador retoma o lugar salvo. Uma tentativa recusada ou a abertura da tela central da mesma sala preserva a sessão do jogador.
+- Ao usar **Sair e guardar lugar**, o jogo avisa o organizador da ausência sem retirar a pessoa da partida.
 - O aviso de saída permanece na rodada afetada e é limpo ao seguir para outra rodada (#30).
 - O menu do organizador só oferece ajuda quando há uma ação pendente para o jogador desconectado (#32).
 - Ao sair da sala, libera o bloqueio de suspensão de tela mesmo se o navegador ainda estava processando o pedido (#43).

@@ -8,7 +8,10 @@ import {
 } from "../../src/network/retention";
 import {
   cleanupLocalData,
+  clearSession,
   readSession,
+  saveSession,
+  sessionForEntry,
   type Session,
 } from "../../src/network/storage";
 import { migrateBrandStorage, readBrandValue } from "../../src/network/compat";
@@ -39,6 +42,37 @@ const session = (): Session => ({
   role: "player",
 });
 afterEach(() => vi.unstubAllGlobals());
+it("só retoma uma sessão confirmada da mesma sala e no modo solicitado", () => {
+  const storage = memory();
+  vi.stubGlobal("window", { localStorage: storage });
+  const player = session();
+  const host = { ...player, role: "host" as const };
+  const tv = { ...session(), role: "screen" as const, playerId: null };
+  expect(sessionForEntry(null, player.code, false)).toBeNull();
+  expect(sessionForEntry(player, "EFGH6789", false)).toBeNull();
+  expect(sessionForEntry(tv, tv.code, false)).toBeNull();
+  expect(sessionForEntry(tv, tv.code, true)).toBe(tv);
+  for (const saved of [player, host]) {
+    expect(saveSession(saved)).toBe(true);
+    expect(sessionForEntry(saved, saved.code, false)).toBe(saved);
+    expect(sessionForEntry(saved, saved.code, true)).toBeNull();
+    expect(saveSession({ ...player, token: "", playerId: null })).toBe(false);
+    expect(saveSession(tv)).toBe(true);
+    clearSession(tv.clientId);
+    expect(readSession()).toEqual(saved);
+  }
+  clearSession(host.clientId);
+  expect(readSession()).toBeNull();
+});
+it("descarta uma tentativa de entrada antiga que não chegou a obter um token", () => {
+  const s = memory();
+  s.setItem(
+    "dizisso.session.v1",
+    JSON.stringify({ ...session(), token: "", playerId: null }),
+  );
+  expect(readSession(s)).toBeNull();
+  expect(s.length).toBe(0);
+});
 it("retoma antes de 7 dias; só uso efetivo renova inatividade e leitura não prolonga prazo", () => {
   const s = memory(),
     value = session();
