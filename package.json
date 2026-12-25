@@ -13,6 +13,8 @@
     "check": "tsc -b && vitest run",
     "format": "prettier --write src scripts tests",
     "licenses": "node scripts/licenses.mjs",
+    "licenses:check": "npm run licenses && node scripts/check-licenses.mjs",
+    "test:licenses": "node --test scripts/check-licenses.test.mjs",
     "prebuild": "npm run licenses"
   },
   "dependencies": {
